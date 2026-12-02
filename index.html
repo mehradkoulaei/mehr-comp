@@ -1,0 +1,744 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
+  <title>مهرکامپ | تغییر سایز و تبدیل فرمت آنلاین عکس بدون افت کیفیت</title>
+  <meta name="description" content="تغییر سایز و کاهش حجم آنلاین عکس به WebP، PNG، JPEG، TIFF و BMP با الگوریتم Lanczos3، حفظ پروفایل رنگ ICC و EXIF و مقایسه زنده دوطرفه در حافظه موقت.">
+  <meta name="robots" content="index, follow">
+  <link rel="canonical" href="__PUBLIC_ORIGIN__/">
+  <meta name="theme-color" content="#09090b">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="fa_IR">
+  <meta property="og:site_name" content="مهرکامپ">
+  <meta property="og:url" content="__PUBLIC_ORIGIN__/">
+  <meta property="og:title" content="مهرکامپ | تغییر سایز و تبدیل فرمت آنلاین عکس بدون افت کیفیت">
+  <meta property="og:description" content="تغییر ابعاد با Lanczos3، تبدیل فرمت WebP و PNG و JPEG، حفظ ICC و EXIF و مقایسه زنده دوطرفه تا ۱۰۰ مگابایت بدون ذخیره فایل روی دیسک.">
+  <meta property="og:image" content="__PUBLIC_ORIGIN__/static/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="پیش‌نمایش مقایسه زنده دوطرفه و تبدیل فرمت در مهرکامپ">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="مهرکامپ | تغییر سایز و تبدیل فرمت آنلاین عکس">
+  <meta name="twitter:description" content="کاهش حجم و تغییر ابعاد تصاویر تا ۱۰۰ مگابایت با حفظ ICC و EXIF و مقایسه زنده دوطرفه.">
+  <meta name="twitter:image" content="__PUBLIC_ORIGIN__/static/og-image.png">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="preload" href="/static/fonts/Dxxo8j6PP2D_kU2muijlGMWWIGroe7ll.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/static/fonts.css">
+  <link rel="stylesheet" href="/static/app.css">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "مهرکامپ",
+    "alternateName": "Mehr Comp",
+    "url": "__PUBLIC_ORIGIN__/",
+    "inLanguage": "fa-IR",
+    "applicationCategory": "MultimediaApplication",
+    "operatingSystem": "Any",
+    "isAccessibleForFree": true,
+    "description": "ابزار آنلاین تغییر ابعاد و تبدیل فرمت تصاویر PNG، WebP، JPEG، TIFF و BMP با الگوریتم Lanczos3، حفظ پروفایل رنگ ICC و EXIF و مقایسه زنده دوطرفه.",
+    "featureList": [
+      "تغییر ابعاد تصویر با Lanczos3، Bicubic، Hamming و Nearest",
+      "تبدیل فرمت بدون افت و با کنترل کیفیت ۱ تا ۱۰۰ برای WebP، PNG، JPEG، TIFF و BMP",
+      "حفظ پروفایل رنگ ICC، متادیتای EXIF و DPI",
+      "مقایسه زنده دوطرفه با لغزنده و نمای کنارهم",
+      "پردازش دسته‌جمعی چند تصویر با خروجی ZIP"
+    ],
+    "offers": {
+      "@type": "Offer",
+      "price": "0",
+      "priceCurrency": "USD"
+    }
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "آیا تصاویر روی سرور ذخیره می‌شوند؟",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "خیر. تمام مراحل تغییر ابعاد و تبدیل فرمت به‌صورت لحظه‌ای در حافظه موقت (RAM) انجام می‌شود و هیچ تصویری روی دیسک یا پایگاه‌داده ذخیره نمی‌گردد."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "تفاوت کیفیت ۱۰۰ با حالت ۷۵٪ پیش‌فرض چیست؟",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "در کیفیت ۱۰۰ خروجی فرمت‌های PNG، WebP، TIFF و BMP صددرصد بدون افت و خروجی فرمت اصلی بدون تغییر بایت است. در کیفیت ۷۵٪ حجم فایل به‌طور محسوسی کم می‌شود و می‌توانید نتیجه را زنده با نسخه اصلی مقایسه کنید."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "آیا پروفایل رنگ ICC و اطلاعات EXIF حفظ می‌شوند؟",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "بله. پروفایل رنگ ICC، متادیتای EXIF و تراکم DPI در فرمت‌های پشتیبانی‌شده حفظ می‌شوند و چرخش EXIF پیش از تغییر ابعاد اعمال می‌گردد."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "چه زمانی از Lanczos3 و چه زمانی از Nearest استفاده کنیم؟",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "برای عکس‌ها و اسکرین‌شات‌ها Lanczos3 بیشترین وضوح جزئیات را حفظ می‌کند. برای تصاویر پیکسل‌آرت یا آیکون‌های تیز بدون محوشدگی، گزینه Nearest مناسب‌تر است."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "آیا امکان پردازش چند تصویر هم‌زمان وجود دارد؟",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "بله. با رها کردن چند تصویر، نوار فیلم‌استریپ بالای صفحه ظاهر می‌شود و می‌توانید تک‌تک تصاویر را بررسی کنید یا همه را یکجا به‌صورت فایل ZIP دانلود بگیرید."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "حداکثر حجم و ابعاد قابل پردازش چقدر است؟",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "سقف هر درخواست ۱۰۰ مگابایت و حداکثر عرض یا ارتفاع ۱۶۳۸۴ پیکسل تا سقف ۱۰۰ میلیون پیکسل در هر تصویر است."
+        }
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <a href="#intro-content" class="skip-link button-sm">پرش به محتوای اصلی</a>
+  <div id="live-announcer" class="visually-hidden" aria-live="polite"></div>
+
+  <!-- Landing & Intro Page -->
+  <div id="intro-view" class="intro-view">
+    <div class="ambient-canvas" aria-hidden="true">
+      <div class="ambient-orb orb-cyan"></div>
+      <div class="ambient-orb orb-indigo"></div>
+      <div class="ambient-orb orb-amber"></div>
+      <div class="ambient-caustic"></div>
+    </div>
+    <header class="landing-header">
+      <nav class="landing-container landing-nav glass-nav-pill" aria-label="ناوبری اصلی">
+        <a href="#top" class="brand-badge">
+          <span class="brand-mark" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="18" height="18" rx="3"/>
+              <circle cx="8.5" cy="8.5" r="1.5"/>
+              <path d="m21 15-5-5L5 21"/>
+            </svg>
+          </span>
+          <span class="title-4">مهرکامپ</span>
+        </a>
+
+        <ul class="landing-nav-links">
+          <li><a href="#demos" class="landing-nav-link body-6">نمونه‌ها</a></li>
+          <li><a href="#features" class="landing-nav-link body-6">ویژگی‌ها</a></li>
+          <li><a href="#faq" class="landing-nav-link body-6">پرسش‌ها</a></li>
+        </ul>
+
+        <div class="landing-nav-actions">
+          <button type="button" class="btn-primary button-sm nav-cta-pill" data-pick-files>انتخاب تصویر</button>
+          <button type="button" id="landing-menu-btn" class="landing-menu-btn" aria-expanded="false" aria-controls="landing-mobile-menu" aria-label="باز کردن منو">
+            <span class="menu-lines" aria-hidden="true"><span></span><span></span><span></span></span>
+          </button>
+        </div>
+      </nav>
+    </header>
+
+    <div id="landing-mobile-menu" class="landing-mobile-menu" aria-hidden="true">
+      <ul class="mobile-menu-list glass-panel">
+        <li><a href="#demos" class="mobile-menu-link title-2">نمونه‌های آماده</a></li>
+        <li><a href="#features" class="mobile-menu-link title-2">ویژگی‌ها</a></li>
+        <li><a href="#faq" class="mobile-menu-link title-2">پرسش‌ها</a></li>
+        <li><a href="/privacy" class="mobile-menu-link title-2">حریم خصوصی</a></li>
+      </ul>
+    </div>
+
+    <main id="intro-content" tabindex="-1">
+      <!-- Above-the-Fold Hero + Interactive Liquid Glass Dropzone -->
+      <section id="top" class="hero-section">
+        <div class="landing-container hero-grid">
+          <div class="hero-copy">
+            <span class="glass-pill-badge caption-4">
+              <span class="badge-dot" aria-hidden="true"></span>
+              <span>پردازش آنی در RAM · بدون ذخیره فایل</span>
+            </span>
+            <h1 class="heading-1 hero-headline">
+              تغییر ابعاد و فرمت تصویر<br>با مقایسه زنده و کنترل کیفیت
+            </h1>
+            <p class="body-3 hero-subhead">
+              ابزاری دقیق برای طراحان و عکاسان جهت کاهش حجم یا تغییر سایز با Lanczos3، حفظ پروفایل رنگ ICC و مقایسه هم‌زمان دو خروجی بدون ذخیره‌سازی
+            </p>
+
+            <div class="hero-cta-row">
+              <button type="button" class="btn-primary hero-cta button-md" data-pick-files>
+                <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 5v14M5 12h14"/>
+                </svg>
+                <span>انتخاب تصویر</span>
+              </button>
+              <button type="button" id="paste-btn" class="btn-ghost hero-cta-sec button-md">
+                <span>چسباندن</span>
+                <kbd dir="ltr">Ctrl+V</kbd>
+              </button>
+            </div>
+
+            <p class="hero-proof mono-num caption-4">
+              بدون ذخیره روی دیسک · تا ۱۰۰ مگابایت و ۱۶۳۸۴ پیکسل · حفظ ICC و EXIF
+            </p>
+          </div>
+
+          <!-- Interactive Liquid Glass Drop Surface -->
+          <div class="hero-visual-stage">
+            <div class="floating-glass-chip chip-top" aria-hidden="true">
+              <span class="chip-lens-dot"></span>
+              <span class="mono-num caption-4" dir="ltr">Lanczos3 · 16K</span>
+            </div>
+
+            <div id="dropzone" class="dropzone hero-drop-card glass-panel" data-glass-light>
+              <div class="dropzone-well">
+                <div class="dropzone-icon" aria-hidden="true">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 15V3m0 0-4 4m4-4 4 4"/>
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                  </svg>
+                </div>
+                <h2 class="title-2">تصویر را اینجا رها کنید</h2>
+                <p class="body-6 dropzone-sub">
+                  پشتیبانی تکی و دسته‌جمعی با خروجی ZIP
+                </p>
+                <div class="drop-formats mono-num caption-4" dir="ltr">
+                  <span>PNG</span><span>WebP</span><span>JPEG</span><span>TIFF</span><span>BMP</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="floating-glass-chip chip-bottom" aria-hidden="true">
+              <span class="mono-num caption-4" dir="ltr">ICC · EXIF · Lossless</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Contact Sheet Demo Strip -->
+        <div id="demos" class="landing-container demos-section">
+          <div class="demos-head">
+            <h2 class="title-4">آزمایش سریع با نمونه‌ها</h2>
+            <span class="caption-4 text-muted">روی هر اسلاید کلیک کنید</span>
+          </div>
+          <ul class="demos-grid">
+            <li>
+              <button type="button" class="demo-card glass-tile" data-sample="photo" data-glass-light>
+                <img class="demo-thumb" data-thumb="photo" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 48'%3E%3C/svg%3E" alt="پیش‌نمایش تصویر منظره" width="64" height="48" decoding="async">
+                <div class="demo-meta">
+                  <span class="title-4">منظره رنگی</span>
+                  <span class="caption-4 mono-num" dir="ltr">1200×900 · JPEG</span>
+                </div>
+              </button>
+            </li>
+            <li>
+              <button type="button" class="demo-card glass-tile" data-sample="chart" data-glass-light>
+                <img class="demo-thumb" data-thumb="chart" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 48'%3E%3C/svg%3E" alt="پیش‌نمایش چارت رابط کاربری" width="64" height="48" decoding="async">
+                <div class="demo-meta">
+                  <span class="title-4">چارت رابط کاربری</span>
+                  <span class="caption-4 mono-num" dir="ltr">1280×800 · PNG</span>
+                </div>
+              </button>
+            </li>
+            <li>
+              <button type="button" class="demo-card glass-tile" data-sample="alpha" data-glass-light>
+                <img class="demo-thumb" data-thumb="alpha" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 48'%3E%3C/svg%3E" alt="پیش‌نمایش تصویر شفاف PNG" width="64" height="48" decoding="async">
+                <div class="demo-meta">
+                  <span class="title-4">نشان شفاف Alpha</span>
+                  <span class="caption-4 mono-num" dir="ltr">800×800 · PNG</span>
+                </div>
+              </button>
+            </li>
+            <li>
+              <button type="button" class="demo-card glass-tile" data-sample="pixel" data-glass-light>
+                <img class="demo-thumb" data-thumb="pixel" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 48'%3E%3C/svg%3E" alt="پیش‌نمایش گرافیک پیکسلی" width="64" height="48" decoding="async">
+                <div class="demo-meta">
+                  <span class="title-4">گرافیک پیکسلی</span>
+                  <span class="caption-4 mono-num" dir="ltr">640×640 · PNG</span>
+                </div>
+              </button>
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- Asymmetric Optical Showcase -->
+      <section id="features" class="landing-section">
+        <div class="landing-container feature-layout">
+          <article class="feature-lead scroll-reveal">
+            <div class="feature-copy">
+              <span class="glass-pill-badge subtle caption-4 feature-kicker">مقایسه نوری دوطرفه</span>
+              <h2 class="heading-3">کاهش حجم دقیق یا حفظ صددرصد پیکسل‌ها</h2>
+              <p class="body-3 feature-desc">
+                برای هر فرمت از WebP و PNG تا JPEG و TIFF کیفیت را بین ۱ تا ۱۰۰ تنظیم کنید و همان لحظه تفاوت جزئیات و کاهش حجم را روی یک تصویر ببینید. در کیفیت ۱۰۰ خروجی کاملاً بدون افت می‌ماند
+              </p>
+            </div>
+            <div id="landing-loupe" class="loupe-preview glass-panel" aria-hidden="true" dir="ltr" data-glass-light>
+              <div class="loupe-stage">
+                <div class="loupe-backdrop"></div>
+                <div class="loupe-pane loupe-pane-in">
+                  <span class="loupe-pill caption-4">ورودی · اصلی</span>
+                  <span class="mono-num title-3">2940×1692 · PNG</span>
+                  <span class="mono-num heading-5">175.6 KB</span>
+                  <span class="mono-num caption-4 text-muted">Lanczos3 · 100%</span>
+                </div>
+                <div class="loupe-pane loupe-pane-out">
+                  <span class="loupe-pill is-accent caption-4">خروجی · بهینه</span>
+                  <span class="mono-num title-3">2940×1692 · WEBP</span>
+                  <span class="mono-num heading-5">23.0 KB <span class="loupe-delta">−87%</span></span>
+                  <span class="mono-num caption-4 text-muted">Quality 75 · ICC</span>
+                </div>
+                <div class="loupe-rule">
+                  <span class="loupe-knob">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="m8 7-5 5 5 5M16 7l5 5-5 5"/>
+                    </svg>
+                  </span>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <div class="feature-pair">
+            <article class="spec-block glass-panel scroll-reveal" data-glass-light>
+              <div class="spec-icon" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="4" width="8" height="16" rx="2"/>
+                  <rect x="13" y="4" width="8" height="16" rx="2"/>
+                </svg>
+              </div>
+              <h3 class="title-2">دو تنظیم هم‌زمان برای مقایسه دقیق</h3>
+              <p class="body-6 feature-desc">
+                سمت چپ و راست هرکدام تغییر ابعاد، الگوریتم نمونه‌برداری و فرمت مستقل دارند تا خروجی‌ها را با زوم ۱۰۰٪ بسنجید و فایل بهتر را دانلود کنید
+              </p>
+            </article>
+            <article class="spec-block glass-panel scroll-reveal" data-glass-light>
+              <div class="spec-icon" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/>
+                  <path d="m9 12 2 2 4-4"/>
+                </svg>
+              </div>
+              <h3 class="title-2">پردازش موقت با حفظ کامل متادیتا</h3>
+              <p class="body-6 feature-desc">
+                فایل‌ها تنها در حافظه موقت (RAM) سرور با Pillow پردازش می‌شوند و بلافاصله پس از خروجی پاک می‌گردند؛ پروفایل رنگ ICC، EXIF و DPI حفظ می‌مانند
+              </p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- Mandatory Tagline Reveal Section -->
+      <section class="tagline-section" aria-label="شعار محوری استودیو">
+        <div class="landing-container">
+          <div class="tagline-wrap glass-halo-card">
+            <p id="tagline-reveal" class="heading-2 tagline-text">
+              هر پیکسل از تصویر اصلی شما<br>با دقت کامل در رنگ و ابعاد حفظ می‌شود
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- FAQ Section -->
+      <section id="faq" class="landing-section scroll-reveal">
+        <div class="landing-container">
+          <header class="section-head">
+            <span class="glass-pill-badge subtle caption-4 feature-kicker">پرسش‌های متداول</span>
+            <h2 class="heading-3">پاسخ کوتاه به سوالات فنی</h2>
+          </header>
+
+          <div class="faq-list">
+            <details class="faq-item glass-panel" data-glass-light>
+              <summary class="title-3">آیا تصاویر روی سرور ذخیره می‌شوند؟</summary>
+              <p class="body-6 faq-answer">خیر. تمام مراحل تغییر ابعاد و تبدیل فرمت به‌صورت لحظه‌ای در حافظه موقت (RAM) انجام می‌شود و هیچ تصویری روی دیسک یا پایگاه‌داده ذخیره نمی‌گردد</p>
+            </details>
+            <details class="faq-item glass-panel" data-glass-light>
+              <summary class="title-3">تفاوت کیفیت ۱۰۰ با حالت ۷۵٪ پیش‌فرض چیست؟</summary>
+              <p class="body-6 faq-answer">در کیفیت ۱۰۰ خروجی فرمت‌های PNG، WebP، TIFF و BMP صددرصد بدون افت و خروجی فرمت اصلی بدون تغییر بایت است. در کیفیت ۷۵٪ حجم فایل به‌طور محسوسی کم می‌شود و می‌توانید نتیجه را زنده با نسخه اصلی مقایسه کنید</p>
+            </details>
+            <details class="faq-item glass-panel" data-glass-light>
+              <summary class="title-3">آیا پروفایل رنگ ICC و اطلاعات EXIF حفظ می‌شوند؟</summary>
+              <p class="body-6 faq-answer">بله. پروفایل رنگ ICC، متادیتای EXIF و تراکم DPI در فرمت‌های پشتیبانی‌شده حفظ می‌شوند و چرخش EXIF پیش از تغییر ابعاد اعمال می‌گردد</p>
+            </details>
+            <details class="faq-item glass-panel" data-glass-light>
+              <summary class="title-3">چه زمانی از Lanczos3 و چه زمانی از Nearest استفاده کنیم؟</summary>
+              <p class="body-6 faq-answer">برای عکس‌ها و اسکرین‌شات‌ها Lanczos3 بیشترین وضوح جزئیات را حفظ می‌کند. برای تصاویر پیکسل‌آرت یا آیکون‌های تیز بدون محوشدگی، گزینه Nearest مناسب‌تر است</p>
+            </details>
+            <details class="faq-item glass-panel" data-glass-light>
+              <summary class="title-3">آیا امکان پردازش چند تصویر هم‌زمان وجود دارد؟</summary>
+              <p class="body-6 faq-answer">بله. با رها کردن چند تصویر، نوار فیلم‌استریپ بالای صفحه ظاهر می‌شود و می‌توانید تک‌تک تصاویر را بررسی کنید یا همه را یکجا به‌صورت فایل ZIP دانلود بگیرید</p>
+            </details>
+            <details class="faq-item glass-panel" data-glass-light>
+              <summary class="title-3">حداکثر حجم و ابعاد قابل پردازش چقدر است؟</summary>
+              <p class="body-6 faq-answer">سقف هر درخواست ۱۰۰ مگابایت و حداکثر عرض یا ارتفاع ۱۶۳۸۴ پیکسل تا سقف ۱۰۰ میلیون پیکسل در هر تصویر است</p>
+            </details>
+          </div>
+        </div>
+      </section>
+
+      <!-- Final CTA -->
+      <section class="final-cta-section scroll-reveal">
+        <div class="landing-container">
+          <div class="final-cta-bar glass-panel" data-glass-light>
+            <div>
+              <h2 class="heading-5">آماده پردازش اولین تصویر هستید؟</h2>
+              <p class="body-6 final-cta-sub">فایل را انتخاب کنید یا در صفحه رها کنید تا مقایسه زنده آغاز شود</p>
+            </div>
+            <div class="hero-cta-row">
+              <button type="button" class="btn-primary hero-cta button-md" data-pick-files>
+                <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 5v14M5 12h14"/>
+                </svg>
+                <span>انتخاب تصویر</span>
+              </button>
+              <a href="#top" class="btn-ghost hero-cta-sec button-md">بازگشت به بالا</a>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="landing-footer">
+      <div class="landing-container">
+        <div class="footer-inner glass-footer-pill">
+          <span class="caption-4 text-muted">مهرکامپ · پردازش آنی با حفظ ICC و EXIF</span>
+          <ul class="footer-links">
+            <li><a href="#demos" class="footer-link caption-4">نمونه‌ها</a></li>
+            <li><a href="#features" class="footer-link caption-4">ویژگی‌ها</a></li>
+            <li><a href="#faq" class="footer-link caption-4">پرسش‌ها</a></li>
+            <li><a href="/privacy" class="footer-link caption-4">حریم خصوصی</a></li>
+            <li><a href="/terms" class="footer-link caption-4">شرایط استفاده</a></li>
+          </ul>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Full-Viewport Studio Workspace -->
+  <section id="workspace-view" class="workspace-view" aria-label="محیط ویرایش و مقایسه تصویر" hidden>
+    <header class="studio-bar">
+      <div class="bar-group glass-bar">
+        <button type="button" id="back-btn" class="icon-btn" title="بازگشت به صفحه شروع">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 6 6 18M6 6l12 12"/>
+          </svg>
+          <span>بستن</span>
+        </button>
+        <button type="button" class="icon-btn" data-pick-files>
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 5v14M5 12h14"/>
+          </svg>
+          <span>افزودن</span>
+        </button>
+      </div>
+
+      <!-- Batch filmstrip (only visible when 2+ images are loaded) -->
+      <div id="batch-bar" class="batch-bar glass-bar" hidden>
+        <ul id="filmstrip" class="filmstrip" aria-label="لیست تصاویر"></ul>
+        <button type="button" id="zip-btn" class="btn-secondary btn-sm">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3v12m0 0-4-4m4 4 4-4"/>
+            <path d="M3 15v4a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-4"/>
+          </svg>
+          <span id="zip-label">دانلود همه (ZIP)</span>
+        </button>
+      </div>
+
+      <!-- Canvas Toolbar -->
+      <div class="bar-group glass-bar" dir="ltr">
+        <div class="segmented" role="group" aria-label="پس‌زمینه بوم">
+          <button type="button" class="seg-btn is-active" data-bg="checker" title="پس‌زمینه شطرنجی">شطرنجی</button>
+          <button type="button" class="seg-btn" data-bg="dark" title="پس‌زمینه تیره">تیره</button>
+          <button type="button" class="seg-btn" data-bg="light" title="پس‌زمینه روشن">روشن</button>
+        </div>
+
+        <button type="button" id="view-mode-btn" class="icon-btn" aria-pressed="true" title="تغییر حالت مقایسه">لغزنده</button>
+
+        <div class="zoom-group" role="group" aria-label="بزرگ‌نمایی">
+          <button type="button" id="zoom-out-btn" class="icon-btn icon-only" aria-label="کوچک‌نمایی">−</button>
+          <button type="button" id="zoom-fit-btn" class="icon-btn mono-num" title="انطباق با صفحه">Fit</button>
+          <button type="button" id="zoom-100-btn" class="icon-btn mono-num" title="بزرگ‌نمایی واقعی ۱۰۰٪">100%</button>
+          <button type="button" id="zoom-in-btn" class="icon-btn icon-only" aria-label="بزرگ‌نمایی">+</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Full-Bleed Split-View Stage -->
+    <div id="stage-area" class="stage-area bg-checker" dir="ltr">
+      <div id="two-up" class="two-up">
+        <div id="pan-layer" class="pan-layer">
+          <div id="stage-frame" class="stage-frame">
+            <img id="img-before" class="stage-img" alt="تصویر سمت چپ" draggable="false">
+            <div id="after-clip" class="after-clip">
+              <img id="img-after" class="stage-img" alt="تصویر سمت راست" draggable="false">
+            </div>
+          </div>
+        </div>
+
+        <div id="split-divider" class="split-divider" aria-hidden="true">
+          <div class="split-knob">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="m8 7-5 5 5 5M16 7l5 5-5 5"/>
+            </svg>
+          </div>
+        </div>
+
+        <label for="split-range" class="visually-hidden">موقعیت خط مقایسه قبل و بعد</label>
+        <input id="split-range" class="split-range-sr" type="range" min="0" max="100" value="50">
+      </div>
+
+      <!-- Side-by-Side Grid View -->
+      <div id="side-grid" class="side-grid" hidden>
+        <figure class="side-card">
+          <figcaption class="side-cap" dir="rtl">ورودی · <bdi id="grid-orig-meta" class="mono-num" dir="ltr">—</bdi></figcaption>
+          <div class="side-img-wrap"><img id="grid-before" alt="خروجی سمت چپ"></div>
+        </figure>
+        <figure class="side-card">
+          <figcaption class="side-cap" dir="rtl">خروجی · <bdi id="grid-out-meta" class="mono-num" dir="ltr">—</bdi></figcaption>
+          <div class="side-img-wrap"><img id="grid-after" alt="خروجی سمت راست"></div>
+        </figure>
+      </div>
+
+      <div id="stage-error" class="stage-error" role="alert" hidden></div>
+    </div>
+
+    <!-- Dual Glass Option Cards -->
+    <div id="options-dock" class="options-dock" dir="ltr">
+      <div id="panel-left-slot" class="panel-slot" dir="rtl"></div>
+      <div id="panel-right-slot" class="panel-slot" dir="rtl"></div>
+    </div>
+    <progress id="batch-progress" class="global-progress" max="100" value="0" hidden></progress>
+  </section>
+
+  <!-- Reusable Unified Side Card Template -->
+  <template id="side-card-tpl">
+    <form class="option-card glass-card" data-glass-light novalidate>
+      <div class="card-head">
+        <div class="head-title-group">
+          <span class="role-tag" data-role="head-role">ورودی</span>
+          <h2 class="card-title" data-role="title">سمت چپ</h2>
+        </div>
+        <div class="head-actions">
+          <span class="status-meta mono-num" data-role="quality-badge">بدون افت</span>
+          <button type="button" class="icon-mini-btn" data-role="copy-btn" title="کپی تنظیمات به طرف مقابل" aria-label="کپی تنظیمات به طرف مقابل">
+            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="9" y="9" width="13" height="13" rx="2"/>
+              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+            </svg>
+          </button>
+          <button type="button" class="collapse-btn" data-role="collapse-btn" aria-expanded="true" aria-label="باز یا بسته کردن تنظیمات">
+            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="m6 9 6 6 6-6"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="base-info-bar" data-role="base-info-bar">
+        <span class="card-filename" data-role="base-name">—</span>
+        <bdi class="mono-num card-base-specs" data-role="base-specs" dir="ltr">—</bdi>
+      </div>
+
+      <div class="card-body" data-role="body">
+        <!-- Edit / Resize Section -->
+        <div class="section-block">
+          <label class="switch-row">
+            <span class="section-label">تغییر اندازه و نمونه‌برداری</span>
+            <input type="checkbox" class="switch-input" data-role="resize-enable">
+            <span class="switch-track" aria-hidden="true"></span>
+          </label>
+
+          <div class="resize-panel" data-role="resize-panel" hidden>
+            <div class="pill-group two">
+              <label class="pill-option">
+                <input type="radio" data-role="resize-kind" value="scale" checked>
+                <span>مقیاس ٪</span>
+              </label>
+              <label class="pill-option">
+                <input type="radio" data-role="resize-kind" value="dimensions">
+                <span>ابعاد دلخواه</span>
+              </label>
+            </div>
+
+            <div class="sub-panel" data-role="scale-controls">
+              <div class="inline-field">
+                <label class="field-label" data-role="scale-label">درصد</label>
+                <input type="number" data-role="scale-pct" value="50" min="1" max="1000" step="1" inputmode="numeric">
+                <div class="preset-chips">
+                  <button type="button" class="chip-btn" data-scale="25">25%</button>
+                  <button type="button" class="chip-btn" data-scale="50">50%</button>
+                  <button type="button" class="chip-btn" data-scale="75">75%</button>
+                  <button type="button" class="chip-btn" data-scale="150">150%</button>
+                  <button type="button" class="chip-btn" data-scale="200">200%</button>
+                </div>
+              </div>
+              <div class="error-msg" data-role="scale-error">عدد باید بین ۱ تا ۱۰۰۰ باشد</div>
+            </div>
+
+            <div class="sub-panel" data-role="dims-controls" hidden>
+              <div class="dims-row">
+                <div class="dim-field">
+                  <label class="field-label" data-role="width-label">عرض</label>
+                  <input type="number" data-role="target-width" min="1" max="16384" placeholder="px" inputmode="numeric">
+                  <div class="error-msg" data-role="width-error">۱ تا ۱۶۳۸۴</div>
+                </div>
+                <button type="button" class="lock-btn" data-role="aspect-lock" aria-pressed="true" title="قفل نسبت تصویر" aria-label="قفل نسبت تصویر">
+                  <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="11" width="18" height="11" rx="2"/>
+                    <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+                  </svg>
+                </button>
+                <div class="dim-field">
+                  <label class="field-label" data-role="height-label">ارتفاع</label>
+                  <input type="number" data-role="target-height" min="1" max="16384" placeholder="خودکار" inputmode="numeric">
+                  <div class="error-msg" data-role="height-error">۱ تا ۱۶۳۸۴</div>
+                </div>
+              </div>
+
+              <fieldset class="method-fieldset">
+                <legend class="field-label">نحوه انطباق ابعاد</legend>
+                <div class="method-grid three">
+                  <label class="method-card">
+                    <input type="radio" data-role="fit-mode" value="contain" checked>
+                    <span class="method-card-inner">
+                      <span class="method-name">متناسب</span>
+                      <span class="method-desc">بدون برش</span>
+                    </span>
+                  </label>
+                  <label class="method-card">
+                    <input type="radio" data-role="fit-mode" value="cover">
+                    <span class="method-card-inner">
+                      <span class="method-name">پر کردن</span>
+                      <span class="method-desc">برش متقارن</span>
+                    </span>
+                  </label>
+                  <label class="method-card">
+                    <input type="radio" data-role="fit-mode" value="exact">
+                    <span class="method-card-inner">
+                      <span class="method-name">دقیق</span>
+                      <span class="method-desc">عرض و ارتفاع</span>
+                    </span>
+                  </label>
+                </div>
+              </fieldset>
+            </div>
+
+            <fieldset class="method-fieldset">
+              <legend class="field-label">نمونه‌برداری</legend>
+              <div class="method-grid">
+                <label class="method-card">
+                  <input type="radio" data-role="resample-method" value="lanczos" checked>
+                  <span class="method-card-inner">
+                    <span class="method-name mono-num" dir="ltr">Lanczos3</span>
+                    <span class="method-desc">بیشترین وضوح</span>
+                  </span>
+                </label>
+                <label class="method-card">
+                  <input type="radio" data-role="resample-method" value="bicubic">
+                  <span class="method-card-inner">
+                    <span class="method-name mono-num" dir="ltr">Bicubic</span>
+                    <span class="method-desc">نرم و متعادل</span>
+                  </span>
+                </label>
+                <label class="method-card">
+                  <input type="radio" data-role="resample-method" value="hamming">
+                  <span class="method-card-inner">
+                    <span class="method-name mono-num" dir="ltr">Hamming</span>
+                    <span class="method-desc">کمترین هاله</span>
+                  </span>
+                </label>
+                <label class="method-card">
+                  <input type="radio" data-role="resample-method" value="nearest">
+                  <span class="method-card-inner">
+                    <span class="method-name mono-num" dir="ltr">Nearest</span>
+                    <span class="method-desc">پیکسل‌آرت</span>
+                  </span>
+                </label>
+              </div>
+            </fieldset>
+            <label class="check-row">
+              <input type="checkbox" data-role="no-upscale" checked>
+              <span>جلوگیری از بزرگ‌نمایی وقتی تصویر کوچک‌تر است</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Compress / Format & Quality Section -->
+        <div class="section-block">
+          <div class="pill-group six">
+            <label class="pill-option">
+              <input type="radio" data-role="format" value="SAME" checked>
+              <span>اصلی</span>
+            </label>
+            <label class="pill-option">
+              <input type="radio" data-role="format" value="PNG">
+              <span>PNG</span>
+            </label>
+            <label class="pill-option">
+              <input type="radio" data-role="format" value="WEBP">
+              <span>WebP</span>
+            </label>
+            <label class="pill-option">
+              <input type="radio" data-role="format" value="TIFF">
+              <span>TIFF</span>
+            </label>
+            <label class="pill-option">
+              <input type="radio" data-role="format" value="BMP">
+              <span>BMP</span>
+            </label>
+            <label class="pill-option">
+              <input type="radio" data-role="format" value="JPEG">
+              <span>JPEG</span>
+            </label>
+          </div>
+
+          <div class="slider-field">
+            <div class="slider-head">
+              <label class="field-label" data-role="quality-label">کیفیت خروجی</label>
+              <span class="mono-num" data-role="quality-val">100</span>
+            </div>
+            <input type="range" class="styled-range" data-role="quality-slider" min="1" max="100" value="100" aria-valuetext="100 از 100">
+          </div>
+
+          <p class="quality-note" data-role="quality-note">
+            کیفیت ۱۰۰ و ابعاد ثابت: بدون بازفشرده‌سازی
+          </p>
+        </div>
+      </div>
+
+      <!-- Footer Telemetry + Download -->
+      <div class="card-footer-bar">
+        <button type="button" class="footer-toggle" data-role="footer-toggle" aria-expanded="true" title="باز یا بسته کردن تنظیمات">
+          <div class="footer-meta-stack">
+            <div class="footer-size-line">
+              <span class="role-tag footer-role" data-role="footer-role">ورودی</span>
+              <bdi class="mono-num card-size-big" data-role="size-text" dir="ltr">—</bdi>
+              <span class="delta-meta mono-num" data-role="delta-badge" dir="ltr">0%</span>
+            </div>
+            <bdi class="mono-num card-dims-sub" data-role="specs-text" dir="ltr">—</bdi>
+          </div>
+        </button>
+
+        <a class="btn-primary export-btn" data-role="download-btn" aria-disabled="true" title="دانلود خروجی این سمت">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3v12m0 0-4-4m4 4 4-4"/>
+            <path d="M3 15v4a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-4"/>
+          </svg>
+          <span data-role="download-label">دانلود</span>
+        </a>
+      </div>
+    </form>
+  </template>
+
+  <input id="file-input" class="visually-hidden" type="file" multiple accept="image/*">
+  <script type="module" src="/static/client/app.js"></script>
+</body>
+</html>
