@@ -4,7 +4,8 @@ Thanks for helping improve **Mehr Comp**! This project is designed to stay light
 
 ## Project Structure
 
-- `app.py` — HTTP server, Pillow image processing pipeline, security guards, gzip delivery, and SEO routes (`/robots.txt`, `/sitemap.xml`, `/privacy`, `/terms`)
+- `app.py` — Unified HTTP server & PEP 3333 WSGI `application`, Pillow image processing pipeline, security guards, gzip delivery, and SEO routes (`/robots.txt`, `/sitemap.xml`, `/privacy`, `/terms`)
+- `passenger_wsgi.py` — WSGI entry point for LiteSpeed / Phusion Passenger / cPanel Python hosting
 - `index.html` — Persian RTL landing page, Liquid Glass studio workspace, and structured data (JSON-LD)
 - `static/app.css` — Obsidian Graphite + Liquid Glass design system and responsive layout styles
 - `static/fonts.css` & `static/fonts/` — Self-hosted WOFF2 typography (`Geist`, `Geist Mono`, `Vazirmatn`)

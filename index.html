@@ -13,14 +13,14 @@
   <meta property="og:site_name" content="مهرکامپ">
   <meta property="og:url" content="__PUBLIC_ORIGIN__/">
   <meta property="og:title" content="مهرکامپ | تغییر سایز و تبدیل فرمت آنلاین عکس بدون افت کیفیت">
-  <meta property="og:description" content="تغییر ابعاد با Lanczos3، تبدیل فرمت WebP و PNG و JPEG، حفظ ICC و EXIF و مقایسه زنده دوطرفه تا ۱۰۰ مگابایت بدون ذخیره فایل روی دیسک.">
+  <meta property="og:description" content="تغییر ابعاد با Lanczos3، تبدیل فرمت WebP و PNG و JPEG، حفظ ICC و EXIF و مقایسه زنده دوطرفه تا ۳۲ مگابایت بدون ذخیره فایل روی دیسک.">
   <meta property="og:image" content="__PUBLIC_ORIGIN__/static/og-image.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="پیش‌نمایش مقایسه زنده دوطرفه و تبدیل فرمت در مهرکامپ">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="مهرکامپ | تغییر سایز و تبدیل فرمت آنلاین عکس">
-  <meta name="twitter:description" content="کاهش حجم و تغییر ابعاد تصاویر تا ۱۰۰ مگابایت با حفظ ICC و EXIF و مقایسه زنده دوطرفه.">
+  <meta name="twitter:description" content="کاهش حجم و تغییر ابعاد تصاویر تا ۳۲ مگابایت با حفظ ICC و EXIF و مقایسه زنده دوطرفه.">
   <meta name="twitter:image" content="__PUBLIC_ORIGIN__/static/og-image.png">
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="preload" href="/static/fonts/Dxxo8j6PP2D_kU2muijlGMWWIGroe7ll.woff2" as="font" type="font/woff2" crossorigin>
@@ -42,8 +42,7 @@
       "تغییر ابعاد تصویر با Lanczos3، Bicubic، Hamming و Nearest",
       "تبدیل فرمت بدون افت و با کنترل کیفیت ۱ تا ۱۰۰ برای WebP، PNG، JPEG، TIFF و BMP",
       "حفظ پروفایل رنگ ICC، متادیتای EXIF و DPI",
-      "مقایسه زنده دوطرفه با لغزنده و نمای کنارهم",
-      "پردازش دسته‌جمعی چند تصویر با خروجی ZIP"
+      "مقایسه زنده دوطرفه با لغزنده و نمای کنارهم"
     ],
     "offers": {
       "@type": "Offer",
@@ -91,10 +90,10 @@
       },
       {
         "@type": "Question",
-        "name": "آیا امکان پردازش چند تصویر هم‌زمان وجود دارد؟",
+        "name": "چگونه دو فرمت یا کیفیت مختلف را هم‌زمان مقایسه کنیم؟",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "بله. با رها کردن چند تصویر، نوار فیلم‌استریپ بالای صفحه ظاهر می‌شود و می‌توانید تک‌تک تصاویر را بررسی کنید یا همه را یکجا به‌صورت فایل ZIP دانلود بگیرید."
+          "text": "در استودیوی مقایسه، سمت چپ و سمت راست تنظیمات مستقل دارند؛ می‌توانید هر دو طرف را روی فرمت یا کیفیت متفاوت بگذارید و نتیجه و حجم نهایی را با لغزنده مقایسه کنید."
         }
       },
       {
@@ -102,7 +101,7 @@
         "name": "حداکثر حجم و ابعاد قابل پردازش چقدر است؟",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "سقف هر درخواست ۱۰۰ مگابایت و حداکثر عرض یا ارتفاع ۱۶۳۸۴ پیکسل تا سقف ۱۰۰ میلیون پیکسل در هر تصویر است."
+          "text": "سقف هر تصویر ۳۲ مگابایت (قابل تغییر با تنظیم سرور) و حداکثر عرض یا ارتفاع ۱۶۳۸۴ پیکسل تا سقف ۱۰۰ میلیون پیکسل است."
         }
       }
     ]
@@ -209,7 +208,7 @@
                 </div>
                 <h2 class="title-2">تصویر را اینجا رها کنید</h2>
                 <p class="body-6 dropzone-sub">
-                  پشتیبانی تکی و دسته‌جمعی با خروجی ZIP
+                  پردازش سریع تک‌تصویری با مقایسه زنده دوطرفه
                 </p>
                 <div class="drop-formats mono-num caption-4" dir="ltr">
                   <span>PNG</span><span>WebP</span><span>JPEG</span><span>TIFF</span><span>BMP</span>
@@ -373,12 +372,12 @@
               <p class="body-6 faq-answer">برای عکس‌ها و اسکرین‌شات‌ها Lanczos3 بیشترین وضوح جزئیات را حفظ می‌کند. برای تصاویر پیکسل‌آرت یا آیکون‌های تیز بدون محوشدگی، گزینه Nearest مناسب‌تر است</p>
             </details>
             <details class="faq-item glass-panel" data-glass-light>
-              <summary class="title-3">آیا امکان پردازش چند تصویر هم‌زمان وجود دارد؟</summary>
-              <p class="body-6 faq-answer">بله. با رها کردن چند تصویر، نوار فیلم‌استریپ بالای صفحه ظاهر می‌شود و می‌توانید تک‌تک تصاویر را بررسی کنید یا همه را یکجا به‌صورت فایل ZIP دانلود بگیرید</p>
+              <summary class="title-3">چگونه دو فرمت یا کیفیت مختلف را هم‌زمان مقایسه کنیم؟</summary>
+              <p class="body-6 faq-answer">در استودیوی مقایسه، سمت چپ و سمت راست تنظیمات مستقل دارند؛ می‌توانید هر دو طرف را روی فرمت یا کیفیت متفاوت بگذارید و نتیجه و حجم نهایی را با لغزنده مقایسه کنید</p>
             </details>
             <details class="faq-item glass-panel" data-glass-light>
               <summary class="title-3">حداکثر حجم و ابعاد قابل پردازش چقدر است؟</summary>
-              <p class="body-6 faq-answer">سقف هر درخواست ۱۰۰ مگابایت و حداکثر عرض یا ارتفاع ۱۶۳۸۴ پیکسل تا سقف ۱۰۰ میلیون پیکسل در هر تصویر است</p>
+              <p class="body-6 faq-answer">سقف هر تصویر ۳۲ مگابایت (قابل تغییر با تنظیم سرور) و حداکثر عرض یا ارتفاع ۱۶۳۸۴ پیکسل تا سقف ۱۰۰ میلیون پیکسل است</p>
             </details>
           </div>
         </div>
@@ -436,19 +435,7 @@
           <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
             <path d="M12 5v14M5 12h14"/>
           </svg>
-          <span>افزودن</span>
-        </button>
-      </div>
-
-      <!-- Batch filmstrip (only visible when 2+ images are loaded) -->
-      <div id="batch-bar" class="batch-bar glass-bar" hidden>
-        <ul id="filmstrip" class="filmstrip" aria-label="لیست تصاویر"></ul>
-        <button type="button" id="zip-btn" class="btn-secondary btn-sm">
-          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M12 3v12m0 0-4-4m4 4 4-4"/>
-            <path d="M3 15v4a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-4"/>
-          </svg>
-          <span id="zip-label">دانلود همه (ZIP)</span>
+          <span>تصویر جدید</span>
         </button>
       </div>
 
@@ -515,7 +502,6 @@
       <div id="panel-left-slot" class="panel-slot" dir="rtl"></div>
       <div id="panel-right-slot" class="panel-slot" dir="rtl"></div>
     </div>
-    <progress id="batch-progress" class="global-progress" max="100" value="0" hidden></progress>
   </section>
 
   <!-- Reusable Unified Side Card Template -->
@@ -738,7 +724,7 @@
     </form>
   </template>
 
-  <input id="file-input" class="visually-hidden" type="file" multiple accept="image/*">
+  <input id="file-input" class="visually-hidden" type="file" accept="image/*">
   <script type="module" src="/static/client/app.js"></script>
 </body>
 </html>

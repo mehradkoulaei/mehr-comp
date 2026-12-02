@@ -8,7 +8,6 @@ import unittest
 from urllib.parse import unquote
 import urllib.error
 import urllib.request
-import zipfile
 
 from PIL import Image, ImageChops
 
@@ -121,8 +120,8 @@ class TestProcessImage(unittest.TestCase):
             app.process_image(_make_sample_bytes(), {"format": "PNG", "resizeMode": "scale", "scalePct": 0})
         self.assertEqual(app.safe_filename("../../evil:name?.jpeg", ".png"), "evil_name_.png")
 
-    def test_http_process_and_zip_roundtrip(self):
-        server = app.ThreadingHTTPServer(("127.0.0.1", 0), app.ImageStudioHandler)
+    def test_http_single_image_process_and_static_routes(self):
+        server = app.LocalThreadingHTTPServer(("127.0.0.1", 0), app.ImageStudioHandler)
         port = server.server_address[1]
         thread = threading.Thread(target=server.serve_forever, daemon=True)
         thread.start()
@@ -139,11 +138,17 @@ class TestProcessImage(unittest.TestCase):
                 self.assertEqual(resp.headers["X-Width"], "20")
                 self.assertEqual(resp.headers["X-Height"], "10")
                 self.assertEqual(unquote(resp.headers["X-Filename"]), "my photo.webp")
-                out_bytes = resp.read()
+                self.assertGreater(len(resp.read()), 0)
 
-            zip_bytes = app.build_zip_bytes([("my photo.webp", out_bytes), ("my photo.webp", out_bytes)])
-            with zipfile.ZipFile(io.BytesIO(zip_bytes)) as zf:
-                self.assertEqual(sorted(zf.namelist()), ["my photo (2).webp", "my photo.webp"])
+            # Removed /api/zip route returns 404
+            req_zip = urllib.request.Request(
+                f"http://127.0.0.1:{port}/api/zip",
+                data=raw,
+                method="POST",
+            )
+            with self.assertRaises(urllib.error.HTTPError) as ctx_zip:
+                urllib.request.urlopen(req_zip)
+            self.assertEqual(ctx_zip.exception.code, 404)
 
             with urllib.request.urlopen(f"http://127.0.0.1:{port}/static/client/app.js") as resp:
                 self.assertEqual(resp.status, 200)
@@ -315,7 +320,7 @@ class TestProcessImage(unittest.TestCase):
             server.shutdown()
             server.server_close()
 
-    def test_lazy_decode_corrupt_image_and_unusual_mode_and_zip_sanitization(self):
+    def test_lazy_decode_corrupt_image_and_unusual_mode(self):
         # Truncated PNG passes header open, fails on lazy pixel decode -> clean ValueError
         valid_png = _make_sample_bytes("RGB", (64, 64), "PNG")
         truncated_png = valid_png[:60]
@@ -331,14 +336,79 @@ class TestProcessImage(unittest.TestCase):
         self.assertEqual((meta["width"], meta["height"]), (24, 24))
         self.assertGreater(len(out_webp), 0)
 
-        # build_zip_bytes strips non-image extensions & control chars
-        zip_bytes = app.build_zip_bytes([
-            ("../../evil.html", b"<script>alert(1)</script>"),
-            ("bad\x00name.bat", b"echo hi"),
-            ("good.webp", b"ok"),
-        ])
-        with zipfile.ZipFile(io.BytesIO(zip_bytes)) as zf:
-            self.assertEqual(sorted(zf.namelist()), ["bad_name", "evil", "good.webp"])
+    def test_wsgi_application_endpoint_and_security(self):
+        import gzip
+        import passenger_wsgi
+
+        self.assertIs(passenger_wsgi.application, app.application)
+
+        def call_wsgi(method: str, path: str, query: str = "", headers: dict[str, str] | None = None, body: bytes = b""):
+            captured = {}
+
+            def start_response(status_line, resp_headers):
+                captured["status"] = status_line
+                captured["headers"] = {k.lower(): v for k, v in resp_headers}
+
+            environ = {
+                "REQUEST_METHOD": method,
+                "PATH_INFO": path,
+                "QUERY_STRING": query,
+                "SERVER_NAME": "mehrcomp.ir",
+                "SERVER_PORT": "443",
+                "wsgi.url_scheme": "https",
+                "REMOTE_ADDR": "203.0.113.9",
+                "wsgi.input": io.BytesIO(body),
+            }
+            if body:
+                environ["CONTENT_LENGTH"] = str(len(body))
+            for k, v in (headers or {}).items():
+                environ[f"HTTP_{k.upper().replace('-', '_')}"] = v
+            chunks = b"".join(app.application(environ, start_response))
+            return captured["status"], captured["headers"], chunks
+
+        old_allowed = os.environ.get("ALLOWED_HOSTS")
+        os.environ["ALLOWED_HOSTS"] = "mehrcomp.ir"
+        try:
+            # Spoofed Host rejected
+            st_bad, _, _ = call_wsgi("GET", "/", headers={"Host": "evil.com"})
+            self.assertTrue(st_bad.startswith("403"))
+
+            # Valid HTTPS GET / with gzip & canonical origin
+            st_ok, h_ok, b_ok = call_wsgi("GET", "/", headers={"Host": "mehrcomp.ir", "Accept-Encoding": "gzip"})
+            self.assertTrue(st_ok.startswith("200"))
+            self.assertEqual(h_ok.get("content-encoding"), "gzip")
+            self.assertIn("frame-ancestors 'none'", h_ok.get("content-security-policy", ""))
+            html_out = gzip.decompress(b_ok).decode("utf-8")
+            self.assertIn('<link rel="canonical" href="https://mehrcomp.ir/">', html_out)
+
+            # POST /api/process works over WSGI
+            raw = _make_sample_bytes("RGB", (32, 16), "PNG")
+            st_p, h_p, b_p = call_wsgi(
+                "POST",
+                "/api/process",
+                "format=WEBP&resizeMode=scale&scalePct=50",
+                headers={"Host": "mehrcomp.ir", "Origin": "https://mehrcomp.ir", "X-Filename": "shot.png"},
+                body=raw,
+            )
+            self.assertTrue(st_p.startswith("200"))
+            self.assertEqual(h_p.get("content-type"), "image/webp")
+            self.assertEqual(h_p.get("x-width"), "16")
+            self.assertEqual(h_p.get("x-height"), "8")
+            self.assertGreater(len(b_p), 0)
+
+            # POST /api/zip is gone (404)
+            st_z, _, _ = call_wsgi(
+                "POST",
+                "/api/zip",
+                headers={"Host": "mehrcomp.ir", "Origin": "https://mehrcomp.ir"},
+                body=raw,
+            )
+            self.assertTrue(st_z.startswith("404"))
+        finally:
+            if old_allowed is None:
+                os.environ.pop("ALLOWED_HOSTS", None)
+            else:
+                os.environ["ALLOWED_HOSTS"] = old_allowed
 
     def test_seo_crawlability_metadata_schemas_and_gzip(self):
         import gzip

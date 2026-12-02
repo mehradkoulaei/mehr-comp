@@ -6,11 +6,6 @@ const workspaceView = document.getElementById('workspace-view');
 const dropzone = document.getElementById('dropzone');
 const fileInput = document.getElementById('file-input');
 const backBtn = document.getElementById('back-btn');
-const batchBar = document.getElementById('batch-bar');
-const filmstrip = document.getElementById('filmstrip');
-const zipBtn = document.getElementById('zip-btn');
-const zipLabel = document.getElementById('zip-label');
-const batchProgress = document.getElementById('batch-progress');
 const gridOrigMeta = document.getElementById('grid-orig-meta');
 const gridOutMeta = document.getElementById('grid-out-meta');
 const stageError = document.getElementById('stage-error');
@@ -45,13 +40,19 @@ const twoUp = createTwoUp({
   zoom100Btn: document.getElementById('zoom-100-btn'),
 });
 
-/** @type {Array<{id:string, file:File, origUrl:string, origW:number, origH:number, sides:{left:object, right:object}}>} */
-const items = [];
-let activeId = null;
+/** @type {{id:string, file:File, origUrl:string, origW:number, origH:number, sides:{left:object, right:object}}|null} */
+let currentItem = null;
 const aborts = { left: null, right: null };
 const timers = { left: null, right: null };
 
-const getActiveItem = () => items.find((it) => it.id === activeId) || items[0] || null;
+const getActiveItem = () => currentItem;
+
+const releaseItem = (item) => {
+  if (!item) return;
+  URL.revokeObjectURL(item.origUrl);
+  if (item.sides.left.outUrl) URL.revokeObjectURL(item.sides.left.outUrl);
+  if (item.sides.right.outUrl) URL.revokeObjectURL(item.sides.right.outUrl);
+};
 
 const panels = {};
 const mobileQuery = window.matchMedia('(max-width: 768px)');
@@ -172,57 +173,14 @@ const processActiveSide = (side) => {
 };
 
 const renderChrome = () => {
-  const hasItems = items.length > 0;
-  introView.hidden = hasItems;
-  workspaceView.hidden = !hasItems;
-  if (!hasItems) return;
-
   const active = getActiveItem();
+  const hasItem = Boolean(active);
+  introView.hidden = hasItem;
+  workspaceView.hidden = !hasItem;
+  if (!hasItem) return;
+
   panels.left.setReferenceDimensions(active.origW, active.origH);
   panels.right.setReferenceDimensions(active.origW, active.origH);
-
-  // Batch bar only when 2+ images
-  const isBatch = items.length > 1;
-  batchBar.hidden = !isBatch;
-  if (isBatch) {
-    filmstrip.textContent = '';
-    const rightQuery = panels.right.getQueryParams().toString();
-    let readyCount = 0;
-    for (const it of items) {
-      const rSlot = it.sides.right;
-      if (rSlot.outBlob && rSlot.optsKey === rightQuery) readyCount += 1;
-      const li = document.createElement('li');
-      li.className = `thumb-item${it.id === active.id ? ' is-active' : ''}`;
-
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'thumb-select';
-      btn.title = it.file.name;
-      btn.setAttribute('aria-label', `نمایش ${it.file.name}`);
-      btn.addEventListener('click', () => {
-        activeId = it.id;
-        twoUp.resetView();
-        renderChrome();
-        processActiveSide('left');
-        processActiveSide('right');
-      });
-
-      const img = document.createElement('img');
-      img.src = rSlot.outUrl || it.origUrl;
-      img.alt = it.file.name;
-      btn.append(img);
-
-      const dot = document.createElement('span');
-      dot.className = 'thumb-dot';
-      if (rSlot.processing || it.sides.left.processing) dot.classList.add('is-busy');
-      else if (rSlot.error || it.sides.left.error) dot.classList.add('is-err');
-      else if (rSlot.outBlob && rSlot.optsKey === rightQuery) dot.classList.add('is-ready');
-
-      li.append(btn, dot);
-      filmstrip.append(li);
-    }
-    zipLabel.textContent = `دانلود همه (${readyCount}/${items.length})`;
-  }
 
   // Stage renders Left output vs Right output
   const leftUrl = active.sides.left.outUrl || active.origUrl;
@@ -250,82 +208,36 @@ const addFiles = async (fileList) => {
   );
   if (!validFiles.length) return;
 
-  for (const file of validFiles) {
-    const origUrl = URL.createObjectURL(file);
-    const dims = await loadImageDimensions(origUrl);
-    const entry = {
-      id: crypto.randomUUID(),
-      file,
-      origUrl,
-      origW: dims.w,
-      origH: dims.h,
-      sides: { left: {}, right: {} },
-    };
-    items.push(entry);
-    if (!activeId) activeId = entry.id;
-  }
+  if (aborts.left) aborts.left.abort();
+  if (aborts.right) aborts.right.abort();
+  releaseItem(currentItem);
 
-  activeId = items[items.length - validFiles.length].id;
+  const file = validFiles[0];
+  const origUrl = URL.createObjectURL(file);
+  const dims = await loadImageDimensions(origUrl);
+  currentItem = {
+    id: crypto.randomUUID(),
+    file,
+    origUrl,
+    origW: dims.w,
+    origH: dims.h,
+    sides: { left: {}, right: {} },
+  };
+
   twoUp.resetView();
   renderChrome();
   processActiveSide('left');
   processActiveSide('right');
-  announce(`${validFiles.length} تصویر بارگذاری شد.`);
+  announce(`تصویر ${file.name} بارگذاری شد.`);
 };
 
 const clearAll = () => {
   if (aborts.left) aborts.left.abort();
   if (aborts.right) aborts.right.abort();
-  for (const it of items) {
-    URL.revokeObjectURL(it.origUrl);
-    if (it.sides.left.outUrl) URL.revokeObjectURL(it.sides.left.outUrl);
-    if (it.sides.right.outUrl) URL.revokeObjectURL(it.sides.right.outUrl);
-  }
-  items.length = 0;
-  activeId = null;
+  releaseItem(currentItem);
+  currentItem = null;
   renderChrome();
   announce('استودیو به حالت شروع بازگشت.');
-};
-
-const exportAllZip = async () => {
-  if (!items.length || !panels.right.isValid()) return;
-  const queryStr = panels.right.getQueryParams().toString();
-  zipBtn.disabled = true;
-  batchProgress.hidden = false;
-  batchProgress.value = 0;
-
-  let done = 0;
-  for (const it of items) {
-    const slot = it.sides.right;
-    if (slot.optsKey !== queryStr || !slot.outBlob) {
-      await processSideForItem(it, 'right', queryStr);
-    }
-    done += 1;
-    batchProgress.value = Math.round((done / items.length) * 100);
-  }
-
-  batchProgress.hidden = true;
-  zipBtn.disabled = false;
-
-  const ready = items.filter((it) => it.sides.right.outBlob && it.sides.right.meta);
-  if (!ready.length) return;
-  try {
-    const fd = new FormData();
-    for (const it of ready) {
-      fd.append('files', it.sides.right.outBlob, it.sides.right.meta.filename);
-    }
-    const resp = await fetch('/api/zip', { method: 'POST', body: fd });
-    if (!resp.ok) throw new Error('خطا در ساخت فایل ZIP');
-    const zipBlob = await resp.blob();
-    const url = URL.createObjectURL(zipBlob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'processed-images.zip';
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-  } catch (err) {
-    announce(err.message);
-  }
 };
 
 document.querySelectorAll('[data-pick-files]').forEach((btn) => {
@@ -338,7 +250,6 @@ fileInput.addEventListener('change', () => {
 });
 
 backBtn.addEventListener('click', clearAll);
-zipBtn.addEventListener('click', exportAllZip);
 
 ['dragenter', 'dragover'].forEach((ev) => {
   document.addEventListener(ev, (e) => {

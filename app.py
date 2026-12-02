@@ -3,8 +3,6 @@
 
 from __future__ import annotations
 
-from email.parser import BytesParser
-from email.policy import default as email_default
 import gzip
 import html
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -17,19 +15,17 @@ import struct
 import sys
 import threading
 import time
+from typing import Callable
 from urllib.parse import parse_qs, quote, unquote, urlparse
 import webbrowser
-import zipfile
 
 from PIL import Image, ImageOps, UnidentifiedImageError
 
-MAX_UPLOAD_BYTES = int(os.environ.get("MAX_UPLOAD_MB", "100")) * 1024 * 1024
-MAX_ZIP_FILES = 100
+MAX_UPLOAD_BYTES = int(os.environ.get("MAX_UPLOAD_MB", "32")) * 1024 * 1024
 MAX_DIMENSION = 16384
 MAX_PIXELS = 100_000_000
 Image.MAX_IMAGE_PIXELS = MAX_PIXELS
 PROCESS_SEMAPHORE = threading.BoundedSemaphore(4)
-ALLOWED_ZIP_EXTS = {".png", ".jpg", ".jpeg", ".webp", ".tif", ".tiff", ".bmp", ".gif", ".ico"}
 HOST_HEADER_RE = re.compile(r"^(\[[0-9a-fA-F:]+\]|[A-Za-z0-9.-]+)(:\d{1,5})?$")
 _RATE_LOCK = threading.Lock()
 _RATE_BUCKETS: dict[str, list[float]] = {}
@@ -320,53 +316,6 @@ def process_image(data: bytes, opts: dict | None = None, filename: str = "image"
     return out.getvalue(), mime, meta
 
 
-def _parse_multipart_files(content_type: str, body: bytes) -> list[tuple[str, bytes]]:
-    header = f"Content-Type: {content_type}\r\nMIME-Version: 1.0\r\n\r\n".encode("latin-1")
-    msg = BytesParser(policy=email_default).parsebytes(header + body)
-    if not msg.is_multipart():
-        raise ValueError("Expected multipart/form-data payload.")
-    files: list[tuple[str, bytes]] = []
-    total_bytes = 0
-    for part in msg.iter_parts():
-        fname = part.get_filename()
-        if fname:
-            if len(files) >= MAX_ZIP_FILES:
-                raise ValueError(f"ZIP archive cannot exceed {MAX_ZIP_FILES} files.")
-            payload = part.get_payload(decode=True) or b""
-            total_bytes += len(payload)
-            if total_bytes > MAX_UPLOAD_BYTES:
-                raise ValueError("Decoded ZIP payload exceeds size limit.")
-            files.append((fname, payload))
-    return files
-
-
-def build_zip_bytes(files: list[tuple[str, bytes]]) -> bytes:
-    if not files:
-        raise ValueError("No files provided for ZIP archive.")
-    if len(files) > MAX_ZIP_FILES:
-        raise ValueError(f"ZIP archive cannot exceed {MAX_ZIP_FILES} files.")
-    buf = io.BytesIO()
-    used_names: dict[str, int] = {}
-    total_bytes = 0
-    with zipfile.ZipFile(buf, mode="w", compression=zipfile.ZIP_STORED) as zf:
-        for raw_name, content in files:
-            total_bytes += len(content)
-            if total_bytes > MAX_UPLOAD_BYTES:
-                raise ValueError("ZIP archive exceeds size limit.")
-            base = os.path.basename(unquote(raw_name).replace("\\", "/")) or "image"
-            stem, ext = os.path.splitext(base)
-            clean = re.sub(r"[\x00-\x1f/\\:*?\"<>|]+", "_", stem).strip(" .") or "image"
-            clean_ext = re.sub(r"[^A-Za-z0-9.]+", "", ext).lower()
-            safe_ext = clean_ext if clean_ext in ALLOWED_ZIP_EXTS else ""
-            candidate = f"{clean}{safe_ext}"
-            count = used_names.get(candidate, 0) + 1
-            used_names[candidate] = count
-            if count > 1:
-                candidate = f"{clean} ({count}){safe_ext}"
-            zf.writestr(candidate, content)
-    return buf.getvalue()
-
-
 def _render_glass_subpage(
     *,
     title_text: str,
@@ -464,190 +413,225 @@ class ImageStudioHandler(BaseHTTPRequestHandler):
     def log_message(self, format: str, *args) -> None:
         return  # Keep console clean unless explicitly printed at startup.
 
-    def end_headers(self) -> None:
-        self.send_header("X-Content-Type-Options", "nosniff")
-        self.send_header("X-Frame-Options", "DENY")
-        self.send_header("Referrer-Policy", "no-referrer")
-        self.send_header("Cross-Origin-Resource-Policy", "same-origin")
-        super().end_headers()
+_SECURITY_HEADERS: tuple[tuple[str, str], ...] = (
+    ("X-Content-Type-Options", "nosniff"),
+    ("X-Frame-Options", "DENY"),
+    ("Referrer-Policy", "no-referrer"),
+    ("Cross-Origin-Resource-Policy", "same-origin"),
+)
 
-    @staticmethod
-    def _trust_proxy() -> bool:
-        return os.environ.get("TRUST_PROXY", "").strip().lower() in ("1", "true", "yes")
+_HTTP_STATUS_TEXT: dict[int, str] = {
+    200: "200 OK",
+    301: "301 Moved Permanently",
+    400: "400 Bad Request",
+    403: "403 Forbidden",
+    404: "404 Not Found",
+    405: "405 Method Not Allowed",
+    413: "413 Content Too Large",
+    429: "429 Too Many Requests",
+    503: "503 Service Unavailable",
+}
 
-    def _client_ip(self) -> str:
-        if self._trust_proxy():
-            fwd = (self.headers.get("X-Forwarded-For") or "").split(",")[0].strip()
-            if fwd:
-                return fwd
-        return self.client_address[0]
 
-    def _check_rate_limit(self) -> bool:
-        try:
-            limit = int(os.environ.get("RATE_LIMIT_PER_MIN", "120"))
-        except ValueError:
-            limit = 120
-        if limit <= 0:
-            return True
-        now = time.monotonic()
-        cutoff = now - 60.0
-        ip = self._client_ip()
-        with _RATE_LOCK:
+def _trust_proxy() -> bool:
+    return os.environ.get("TRUST_PROXY", "").strip().lower() in ("1", "true", "yes")
+
+
+def _client_ip(headers: dict[str, str], peer_ip: str) -> str:
+    if _trust_proxy():
+        fwd = headers.get("x-forwarded-for", "").split(",")[0].strip()
+        if fwd:
+            return fwd
+    return peer_ip
+
+
+def _make_response(
+    status: int,
+    content_type: str,
+    content: bytes,
+    headers: dict[str, str],
+    *,
+    extra_headers: list[tuple[str, str]] | None = None,
+    cache_control: str | None = None,
+    include_csp: bool = False,
+) -> tuple[int, list[tuple[str, str]], bytes]:
+    payload = content
+    compressed = False
+    if (
+        len(payload) >= 256
+        and content_type.startswith(COMPRESSIBLE_PREFIXES)
+        and "gzip" in headers.get("accept-encoding", "").lower()
+    ):
+        payload = gzip.compress(payload, compresslevel=6)
+        compressed = True
+    out_headers: list[tuple[str, str]] = [
+        ("Content-Type", content_type),
+        ("Content-Length", str(len(payload))),
+    ]
+    if compressed:
+        out_headers.append(("Content-Encoding", "gzip"))
+    if content_type.startswith(COMPRESSIBLE_PREFIXES):
+        out_headers.append(("Vary", "Accept-Encoding"))
+    if include_csp:
+        out_headers.append(("Content-Security-Policy", CSP_POLICY))
+    if cache_control:
+        out_headers.append(("Cache-Control", cache_control))
+    if extra_headers:
+        out_headers.extend(extra_headers)
+    out_headers.extend(_SECURITY_HEADERS)
+    return status, out_headers, payload
+
+
+def _json_response(
+    status: int,
+    payload: dict,
+    headers: dict[str, str],
+    extra_headers: list[tuple[str, str]] | None = None,
+) -> tuple[int, list[tuple[str, str]], bytes]:
+    body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+    return _make_response(
+        status,
+        "application/json; charset=utf-8",
+        body,
+        headers,
+        extra_headers=extra_headers,
+    )
+
+
+def _check_rate_limit(headers: dict[str, str], peer_ip: str) -> tuple[int, list[tuple[str, str]], bytes] | None:
+    try:
+        limit = int(os.environ.get("RATE_LIMIT_PER_MIN", "120"))
+    except ValueError:
+        limit = 120
+    if limit <= 0:
+        return None
+    now = time.monotonic()
+    cutoff = now - 60.0
+    ip = _client_ip(headers, peer_ip)
+    with _RATE_LOCK:
+        if len(_RATE_BUCKETS) > 4096:
+            stale = [k for k, ts in _RATE_BUCKETS.items() if not ts or ts[-1] < cutoff]
+            for k in stale:
+                del _RATE_BUCKETS[k]
             if len(_RATE_BUCKETS) > 4096:
-                stale = [k for k, ts in _RATE_BUCKETS.items() if not ts or ts[-1] < cutoff]
-                for k in stale:
-                    del _RATE_BUCKETS[k]
-                if len(_RATE_BUCKETS) > 4096:
-                    _RATE_BUCKETS.clear()
-            bucket = [t for t in _RATE_BUCKETS.get(ip, ()) if t >= cutoff]
-            if len(bucket) >= limit:
-                _RATE_BUCKETS[ip] = bucket
-                body = json.dumps({"error": "Too many requests; please retry shortly."}, ensure_ascii=False).encode("utf-8")
-                self.send_response(429)
-                self.send_header("Content-Type", "application/json; charset=utf-8")
-                self.send_header("Retry-After", "60")
-                self.send_header("Content-Length", str(len(body)))
-                self.end_headers()
-                self.wfile.write(body)
-                return False
-            bucket.append(now)
+                _RATE_BUCKETS.clear()
+        bucket = [t for t in _RATE_BUCKETS.get(ip, ()) if t >= cutoff]
+        if len(bucket) >= limit:
             _RATE_BUCKETS[ip] = bucket
-        return True
+            return _json_response(
+                429,
+                {"error": "Too many requests; please retry shortly."},
+                headers,
+                extra_headers=[("Retry-After", "60")],
+            )
+        bucket.append(now)
+        _RATE_BUCKETS[ip] = bucket
+    return None
 
-    def _verify_request(self, *, is_post: bool) -> bool:
-        host = (self.headers.get("Host") or "").strip().lower()
-        if not host or not HOST_HEADER_RE.fullmatch(host):
-            self._send_json(403, {"error": "Forbidden host."})
-            return False
 
-        host_no_port = host.rsplit(":", 1)[0] if not host.endswith("]") and ":" in host else host
-        allowed_env = [h.strip().lower() for h in os.environ.get("ALLOWED_HOSTS", "").split(",") if h.strip()]
-        bind_ip = self.server.server_address[0]
-        port = self.server.server_address[1]
+def _verify_request(
+    headers: dict[str, str],
+    *,
+    is_post: bool,
+    bind_address: tuple[str, int] | None,
+) -> tuple[int, list[tuple[str, str]], bytes] | None:
+    host = headers.get("host", "").strip().lower()
+    if not host or not HOST_HEADER_RE.fullmatch(host):
+        return _json_response(403, {"error": "Forbidden host."}, headers)
 
-        if allowed_env:
-            if host not in allowed_env and host_no_port not in allowed_env:
-                self._send_json(403, {"error": "Forbidden host."})
-                return False
-        elif bind_ip in ("127.0.0.1", "::1") and not self._trust_proxy():
-            local_hosts = {f"127.0.0.1:{port}", f"localhost:{port}", f"[::1]:{port}"}
-            if host not in local_hosts:
-                self._send_json(403, {"error": "Forbidden host."})
-                return False
+    host_no_port = host.rsplit(":", 1)[0] if not host.endswith("]") and ":" in host else host
+    allowed_env = [h.strip().lower() for h in os.environ.get("ALLOWED_HOSTS", "").split(",") if h.strip()]
 
-        if is_post:
-            fetch_site = (self.headers.get("Sec-Fetch-Site") or "").strip().lower()
-            if fetch_site and fetch_site not in ("same-origin", "none"):
-                self._send_json(403, {"error": "Cross-site requests are not allowed."})
-                return False
+    if allowed_env:
+        if host not in allowed_env and host_no_port not in allowed_env:
+            return _json_response(403, {"error": "Forbidden host."}, headers)
+    elif bind_address is not None and bind_address[0] in ("127.0.0.1", "::1") and not _trust_proxy():
+        port = bind_address[1]
+        local_hosts = {f"127.0.0.1:{port}", f"localhost:{port}", f"[::1]:{port}"}
+        if host not in local_hosts:
+            return _json_response(403, {"error": "Forbidden host."}, headers)
 
-            origin = (self.headers.get("Origin") or "").strip()
-            if origin:
-                parsed_origin = urlparse(origin)
-                expected_host = host
-                if self._trust_proxy():
-                    xf_host = (self.headers.get("X-Forwarded-Host") or "").split(",")[0].strip().lower()
-                    if xf_host and HOST_HEADER_RE.fullmatch(xf_host):
-                        expected_host = xf_host
-                if (
-                    parsed_origin.scheme not in ("http", "https")
-                    or parsed_origin.netloc.lower() != expected_host
-                ):
-                    self._send_json(403, {"error": "Cross-origin requests are not allowed."})
-                    return False
-        return True
+    if is_post:
+        fetch_site = headers.get("sec-fetch-site", "").strip().lower()
+        if fetch_site and fetch_site not in ("same-origin", "none"):
+            return _json_response(403, {"error": "Cross-site requests are not allowed."}, headers)
 
-    def _public_origin(self) -> str:
-        pub = os.environ.get("PUBLIC_URL", "").strip().rstrip("/")
-        if pub:
-            return pub
-        host = (self.headers.get("Host") or "").strip().lower()
-        if self._trust_proxy():
-            xf_host = (self.headers.get("X-Forwarded-Host") or "").split(",")[0].strip().lower()
-            if xf_host and HOST_HEADER_RE.fullmatch(xf_host):
-                host = xf_host
-            xf_proto = (self.headers.get("X-Forwarded-Proto") or "").split(",")[0].strip().lower()
-            scheme = "https" if xf_proto == "https" else "http"
-        else:
-            scheme = "http"
-        if not host or not HOST_HEADER_RE.fullmatch(host):
-            host = f"127.0.0.1:{self.server.server_address[1]}"
-        return f"{scheme}://{host}"
+        origin = headers.get("origin", "").strip()
+        if origin:
+            parsed_origin = urlparse(origin)
+            expected_host = host
+            if _trust_proxy():
+                xf_host = headers.get("x-forwarded-host", "").split(",")[0].strip().lower()
+                if xf_host and HOST_HEADER_RE.fullmatch(xf_host):
+                    expected_host = xf_host
+            if parsed_origin.scheme not in ("http", "https") or parsed_origin.netloc.lower() != expected_host:
+                return _json_response(403, {"error": "Cross-origin requests are not allowed."}, headers)
+    return None
 
-    def _send_bytes(
-        self,
-        status: int,
-        content_type: str,
-        content: bytes,
-        *,
-        cache_control: str | None = None,
-        include_csp: bool = False,
-    ) -> None:
-        payload = content
-        compressed = False
-        if (
-            len(payload) >= 256
-            and content_type.startswith(COMPRESSIBLE_PREFIXES)
-            and "gzip" in (self.headers.get("Accept-Encoding") or "").lower()
-        ):
-            payload = gzip.compress(payload, compresslevel=6)
-            compressed = True
-        self.send_response(status)
-        self.send_header("Content-Type", content_type)
-        self.send_header("Content-Length", str(len(payload)))
-        if compressed:
-            self.send_header("Content-Encoding", "gzip")
-        if content_type.startswith(COMPRESSIBLE_PREFIXES):
-            self.send_header("Vary", "Accept-Encoding")
-        if include_csp:
-            self.send_header("Content-Security-Policy", CSP_POLICY)
-        if cache_control:
-            self.send_header("Cache-Control", cache_control)
-        self.end_headers()
-        self.wfile.write(payload)
 
-    def _send_html(self, status: int, content: bytes, *, cache_control: str | None = None) -> None:
-        self._send_bytes(status, "text/html; charset=utf-8", content, cache_control=cache_control, include_csp=True)
+def _public_origin(
+    headers: dict[str, str],
+    bind_address: tuple[str, int] | None,
+    default_scheme: str = "http",
+) -> str:
+    pub = os.environ.get("PUBLIC_URL", "").strip().rstrip("/")
+    if pub:
+        return pub
+    host = headers.get("host", "").strip().lower()
+    scheme = "https" if default_scheme == "https" else "http"
+    if _trust_proxy():
+        xf_host = headers.get("x-forwarded-host", "").split(",")[0].strip().lower()
+        if xf_host and HOST_HEADER_RE.fullmatch(xf_host):
+            host = xf_host
+        xf_proto = headers.get("x-forwarded-proto", "").split(",")[0].strip().lower()
+        if xf_proto in ("http", "https"):
+            scheme = xf_proto
+    if not host or not HOST_HEADER_RE.fullmatch(host):
+        port = bind_address[1] if bind_address else 8765
+        host = f"127.0.0.1:{port}"
+    return f"{scheme}://{host}"
 
-    def _send_json(self, status: int, payload: dict) -> None:
-        body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
-        self.send_response(status)
-        self.send_header("Content-Type", "application/json; charset=utf-8")
-        self.send_header("Content-Length", str(len(body)))
-        self.end_headers()
-        self.wfile.write(body)
 
-    def _read_body(self) -> bytes:
-        try:
-            length = int(self.headers.get("Content-Length", "0"))
-        except ValueError as exc:
-            raise ValueError("Invalid Content-Length header.") from exc
-        if length <= 0:
-            raise ValueError("Empty request body.")
-        if length > MAX_UPLOAD_BYTES:
-            raise OverflowError(f"Payload exceeds {MAX_UPLOAD_BYTES // (1024 * 1024)} MB limit.")
-        data = self.rfile.read(length)
-        if len(data) != length:
-            raise ValueError("Incomplete request body.")
-        return data
+def handle_http_request(
+    method: str,
+    path_with_query: str,
+    headers: dict[str, str],
+    read_body: Callable[[], bytes],
+    *,
+    bind_address: tuple[str, int] | None = None,
+    peer_ip: str = "127.0.0.1",
+    default_scheme: str = "http",
+) -> tuple[int, list[tuple[str, str]], bytes]:
+    upper_method = method.upper()
+    if upper_method not in ("GET", "HEAD", "POST"):
+        return _json_response(405, {"error": "Method not allowed."}, headers)
 
-    def do_GET(self) -> None:
-        if not self._verify_request(is_post=False):
-            return
-        parsed = urlparse(self.path)
+    is_post = upper_method == "POST"
+    err = _verify_request(headers, is_post=is_post, bind_address=bind_address)
+    if err is not None:
+        return err
+
+    parsed = urlparse(path_with_query)
+
+    if not is_post:
         if parsed.path == "/index.html":
-            self.send_response(301)
-            self.send_header("Location", "/")
-            self.send_header("Content-Length", "0")
-            self.end_headers()
-            return
-        origin = self._public_origin()
+            resp_headers = [("Location", "/"), ("Content-Length", "0"), *_SECURITY_HEADERS]
+            return 301, resp_headers, b""
+
+        origin = _public_origin(headers, bind_address, default_scheme=default_scheme)
         if parsed.path == "/":
             html_path = os.path.join(BASE_DIR, "index.html")
             with open(html_path, "r", encoding="utf-8") as fh:
                 rendered = fh.read().replace("__PUBLIC_ORIGIN__", html.escape(origin, quote=True))
-            self._send_html(200, rendered.encode("utf-8"), cache_control="no-cache")
-            return
+            return _make_response(
+                200,
+                "text/html; charset=utf-8",
+                rendered.encode("utf-8"),
+                headers,
+                cache_control="no-cache",
+                include_csp=True,
+            )
+
         if parsed.path == "/robots.txt":
             robots = (
                 "User-agent: *\n"
@@ -656,8 +640,8 @@ class ImageStudioHandler(BaseHTTPRequestHandler):
                 "Disallow: /api/\n"
                 f"Sitemap: {origin}/sitemap.xml\n"
             ).encode("utf-8")
-            self._send_bytes(200, "text/plain; charset=utf-8", robots, cache_control="public, max-age=3600")
-            return
+            return _make_response(200, "text/plain; charset=utf-8", robots, headers, cache_control="public, max-age=3600")
+
         if parsed.path == "/sitemap.xml":
             esc_origin = html.escape(origin, quote=True)
             sitemap = (
@@ -668,8 +652,14 @@ class ImageStudioHandler(BaseHTTPRequestHandler):
                 f"  <url><loc>{esc_origin}/terms</loc><changefreq>monthly</changefreq><priority>0.4</priority></url>\n"
                 "</urlset>\n"
             ).encode("utf-8")
-            self._send_bytes(200, "application/xml; charset=utf-8", sitemap, cache_control="public, max-age=3600")
-            return
+            return _make_response(
+                200,
+                "application/xml; charset=utf-8",
+                sitemap,
+                headers,
+                cache_control="public, max-age=3600",
+            )
+
         if parsed.path.startswith("/static/"):
             rel_path = unquote(parsed.path[len("/static/"):]).lstrip("/")
             candidate = os.path.realpath(os.path.join(STATIC_DIR, rel_path))
@@ -684,10 +674,9 @@ class ImageStudioHandler(BaseHTTPRequestHandler):
                 with open(candidate, "rb") as fh:
                     content = fh.read()
                 cache_val = "public, max-age=604800, immutable" if ext_lower in (".woff2", ".png") else "no-cache"
-                self._send_bytes(200, mime_type, content, cache_control=cache_val)
-                return
-            self._send_json(404, {"error": "Static asset not found"})
-            return
+                return _make_response(200, mime_type, content, headers, cache_control=cache_val)
+            return _json_response(404, {"error": "Static asset not found"}, headers)
+
         if parsed.path == "/favicon.svg":
             svg = (
                 '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none">'
@@ -700,16 +689,17 @@ class ImageStudioHandler(BaseHTTPRequestHandler):
                 '<circle cx="12" cy="12" r="1.5" fill="#64d2ff"/>'
                 '</svg>'
             ).encode("utf-8")
-            self._send_bytes(200, "image/svg+xml; charset=utf-8", svg, cache_control="public, max-age=86400")
-            return
+            return _make_response(200, "image/svg+xml; charset=utf-8", svg, headers, cache_control="public, max-age=86400")
+
         if parsed.path in ("/privacy", "/terms"):
             is_privacy = parsed.path == "/privacy"
             title_text = "حریم خصوصی" if is_privacy else "شرایط استفاده"
             heading_text = "سیاست حریم خصوصی" if is_privacy else "شرایط استفاده از مهرکامپ"
+            max_mb = MAX_UPLOAD_BYTES // (1024 * 1024)
             body_text = (
                 "تمام فایل‌های تصویری تنها به‌صورت موقت در حافظه (RAM) سرور پردازش می‌شوند، روی دیسک یا فضای ابری ذخیره نمی‌گردند و بلافاصله پس از ارسال خروجی پاک می‌شوند."
                 if is_privacy
-                else "مهرکامپ (Mehr Comp) یک سرویس تحت وب برای تغییر فرمت و ابعاد تصاویر تا سقف ۱۰۰ مگابایت و ۱۶۳۸۴ پیکسل است. خروجی هر تصویر مستقیماً با بایت‌های پردازش‌شده در اختیار شما قرار می‌گیرد."
+                else f"مهرکامپ (Mehr Comp) یک سرویس تحت وب برای تغییر فرمت و ابعاد تصاویر تا سقف {max_mb} مگابایت و ۱۶۳۸۴ پیکسل است. خروجی هر تصویر مستقیماً با بایت‌های پردازش‌شده در اختیار شما قرار می‌گیرد."
             )
             desc_text = (
                 "سیاست حریم خصوصی مهرکامپ: پردازش موقت تصاویر در RAM بدون ذخیره‌سازی فایل‌ها."
@@ -726,12 +716,12 @@ class ImageStudioHandler(BaseHTTPRequestHandler):
                 origin=origin,
                 robots_content="index, follow",
             )
-            self._send_html(200, page)
-            return
+            return _make_response(200, "text/html; charset=utf-8", page, headers, include_csp=True)
+
         if parsed.path == "/api/health":
-            self._send_json(200, {"ok": True, "formats": list(FORMAT_SPECS.keys())})
-            return
-        if not parsed.path.startswith("/api/") and "text/html" in self.headers.get("Accept", ""):
+            return _json_response(200, {"ok": True, "formats": list(FORMAT_SPECS.keys())}, headers)
+
+        if not parsed.path.startswith("/api/") and "text/html" in headers.get("accept", ""):
             body = _render_glass_subpage(
                 title_text="صفحه پیدا نشد",
                 badge_text="خطای ۴۰۴",
@@ -742,88 +732,175 @@ class ImageStudioHandler(BaseHTTPRequestHandler):
                 robots_content="noindex, nofollow",
                 centered=True,
             )
-            self._send_html(404, body)
-            return
-        self._send_json(404, {"error": "Not found"})
+            return _make_response(404, "text/html; charset=utf-8", body, headers, include_csp=True)
+
+        return _json_response(404, {"error": "Not found"}, headers)
+
+    # POST routes (single-image processing only)
+    if parsed.path != "/api/process":
+        return _json_response(404, {"error": "Not found"}, headers)
+
+    rl_err = _check_rate_limit(headers, peer_ip)
+    if rl_err is not None:
+        return rl_err
+
+    if not PROCESS_SEMAPHORE.acquire(timeout=15):
+        return _json_response(503, {"error": "Server busy; please retry."}, headers)
+
+    try:
+        try:
+            body = read_body()
+        except OverflowError as exc:
+            return _json_response(413, {"error": str(exc)}, headers)
+        except ValueError as exc:
+            return _json_response(400, {"error": str(exc)}, headers)
+
+        qs = parse_qs(parsed.query)
+        first = lambda key, default=None: qs[key][0] if key in qs and qs[key] else default
+        opts = {
+            "format": first("format", "SAME"),
+            "resizeMode": first("resizeMode", "keep"),
+            "scalePct": first("scalePct", "100"),
+            "width": first("width"),
+            "height": first("height"),
+            "fitMode": first("fitMode", "contain"),
+            "noUpscale": first("noUpscale", "true").lower() != "false",
+            "resample": first("resample", "lanczos"),
+            "quality": first("quality", "100"),
+        }
+        raw_name = headers.get("x-filename", "image")
+        try:
+            out_bytes, mime, meta = process_image(body, opts=opts, filename=raw_name)
+        except ValueError as exc:
+            return _json_response(400, {"error": str(exc)}, headers)
+
+        proc_headers: list[tuple[str, str]] = [
+            ("Content-Type", mime),
+            ("Content-Length", str(len(out_bytes))),
+            ("X-Orig-Width", str(meta["origWidth"])),
+            ("X-Orig-Height", str(meta["origHeight"])),
+            ("X-Orig-Format", meta["origFormat"]),
+            ("X-Width", str(meta["width"])),
+            ("X-Height", str(meta["height"])),
+            ("X-Format", meta["format"]),
+            ("X-Lossless", "true" if meta["lossless"] else "false"),
+            ("X-Passthrough", "true" if meta["passthrough"] else "false"),
+            ("X-Quality", str(meta["quality"])),
+            ("X-Resample", meta["resample"]),
+            ("X-Filename", quote(meta["filename"])),
+            *_SECURITY_HEADERS,
+        ]
+        return 200, proc_headers, out_bytes
+    finally:
+        PROCESS_SEMAPHORE.release()
+
+
+def application(environ: dict, start_response: Callable) -> list[bytes]:
+    """PEP 3333 WSGI entrypoint for LiteSpeed / Passenger / Gunicorn deployments."""
+    headers: dict[str, str] = {}
+    for key, val in environ.items():
+        if key.startswith("HTTP_") and isinstance(val, str):
+            headers[key[5:].replace("_", "-").lower()] = val
+    if isinstance(environ.get("CONTENT_TYPE"), str):
+        headers["content-type"] = environ["CONTENT_TYPE"]
+    if isinstance(environ.get("CONTENT_LENGTH"), str):
+        headers["content-length"] = environ["CONTENT_LENGTH"]
+    if "host" not in headers:
+        srv_name = environ.get("SERVER_NAME", "")
+        srv_port = environ.get("SERVER_PORT", "")
+        if srv_name:
+            headers["host"] = f"{srv_name}:{srv_port}" if srv_port and srv_port not in ("80", "443") else srv_name
+
+    def _read_wsgi_body() -> bytes:
+        raw_len = headers.get("content-length", "0").strip()
+        try:
+            length = int(raw_len)
+        except ValueError as exc:
+            raise ValueError("Invalid Content-Length header.") from exc
+        if length <= 0:
+            raise ValueError("Empty request body.")
+        if length > MAX_UPLOAD_BYTES:
+            raise OverflowError(f"Payload exceeds {MAX_UPLOAD_BYTES // (1024 * 1024)} MB limit.")
+        stream = environ.get("wsgi.input")
+        if stream is None:
+            raise ValueError("Missing request body stream.")
+        data = stream.read(length)
+        if len(data) != length:
+            raise ValueError("Incomplete request body.")
+        return data
+
+    method = (environ.get("REQUEST_METHOD") or "GET").upper()
+    path_info = environ.get("PATH_INFO") or "/"
+    query_str = environ.get("QUERY_STRING") or ""
+    path_with_query = f"{path_info}?{query_str}" if query_str else path_info
+    status, resp_headers, body = handle_http_request(
+        method,
+        path_with_query,
+        headers,
+        _read_wsgi_body,
+        bind_address=None,
+        peer_ip=str(environ.get("REMOTE_ADDR") or "127.0.0.1"),
+        default_scheme=str(environ.get("wsgi.url_scheme") or "http").lower(),
+    )
+    status_line = _HTTP_STATUS_TEXT.get(status, f"{status} OK")
+    start_response(status_line, resp_headers)
+    if method == "HEAD":
+        return [b""]
+    return [body]
+
+
+class ImageStudioHandler(BaseHTTPRequestHandler):
+    server_version = "MehrComp"
+    sys_version = ""
+    timeout = 15
+
+    def version_string(self) -> str:
+        return self.server_version
+
+    def log_message(self, format: str, *args) -> None:
+        return  # Keep console clean unless explicitly printed at startup.
+
+    def _dispatch(self, method: str) -> None:
+        req_headers = {k.lower(): v for k, v in self.headers.items()}
+
+        def _read_socket_body() -> bytes:
+            try:
+                length = int(req_headers.get("content-length", "0"))
+            except ValueError as exc:
+                raise ValueError("Invalid Content-Length header.") from exc
+            if length <= 0:
+                raise ValueError("Empty request body.")
+            if length > MAX_UPLOAD_BYTES:
+                raise OverflowError(f"Payload exceeds {MAX_UPLOAD_BYTES // (1024 * 1024)} MB limit.")
+            data = self.rfile.read(length)
+            if len(data) != length:
+                raise ValueError("Incomplete request body.")
+            return data
+
+        status, resp_headers, body = handle_http_request(
+            method,
+            self.path,
+            req_headers,
+            _read_socket_body,
+            bind_address=self.server.server_address,
+            peer_ip=self.client_address[0],
+            default_scheme="http",
+        )
+        self.send_response(status)
+        for name, value in resp_headers:
+            self.send_header(name, value)
+        self.end_headers()
+        if method != "HEAD" and body:
+            self.wfile.write(body)
+
+    def do_GET(self) -> None:
+        self._dispatch("GET")
+
+    def do_HEAD(self) -> None:
+        self._dispatch("HEAD")
 
     def do_POST(self) -> None:
-        if not self._verify_request(is_post=True):
-            return
-        parsed = urlparse(self.path)
-        if parsed.path not in ("/api/process", "/api/zip"):
-            self._send_json(404, {"error": "Not found"})
-            return
-        if not self._check_rate_limit():
-            return
-
-        if not PROCESS_SEMAPHORE.acquire(timeout=15):
-            self._send_json(503, {"error": "Server busy; please retry."})
-            return
-
-        try:
-            try:
-                body = self._read_body()
-            except OverflowError as exc:
-                self._send_json(413, {"error": str(exc)})
-                return
-            except ValueError as exc:
-                self._send_json(400, {"error": str(exc)})
-                return
-
-            if parsed.path == "/api/process":
-                qs = parse_qs(parsed.query)
-                first = lambda key, default=None: qs[key][0] if key in qs and qs[key] else default
-                opts = {
-                    "format": first("format", "SAME"),
-                    "resizeMode": first("resizeMode", "keep"),
-                    "scalePct": first("scalePct", "100"),
-                    "width": first("width"),
-                    "height": first("height"),
-                    "fitMode": first("fitMode", "contain"),
-                    "noUpscale": first("noUpscale", "true").lower() != "false",
-                    "resample": first("resample", "lanczos"),
-                    "quality": first("quality", "100"),
-                }
-                raw_name = self.headers.get("X-Filename", "image")
-                try:
-                    out_bytes, mime, meta = process_image(body, opts=opts, filename=raw_name)
-                except ValueError as exc:
-                    self._send_json(400, {"error": str(exc)})
-                    return
-
-                self.send_response(200)
-                self.send_header("Content-Type", mime)
-                self.send_header("Content-Length", str(len(out_bytes)))
-                self.send_header("X-Orig-Width", str(meta["origWidth"]))
-                self.send_header("X-Orig-Height", str(meta["origHeight"]))
-                self.send_header("X-Orig-Format", meta["origFormat"])
-                self.send_header("X-Width", str(meta["width"]))
-                self.send_header("X-Height", str(meta["height"]))
-                self.send_header("X-Format", meta["format"])
-                self.send_header("X-Lossless", "true" if meta["lossless"] else "false")
-                self.send_header("X-Passthrough", "true" if meta["passthrough"] else "false")
-                self.send_header("X-Quality", str(meta["quality"]))
-                self.send_header("X-Resample", meta["resample"])
-                self.send_header("X-Filename", quote(meta["filename"]))
-                self.end_headers()
-                self.wfile.write(out_bytes)
-                return
-
-            ctype = self.headers.get("Content-Type", "")
-            try:
-                files = _parse_multipart_files(ctype, body)
-                zip_bytes = build_zip_bytes(files)
-            except ValueError as exc:
-                self._send_json(400, {"error": str(exc)})
-                return
-            self.send_response(200)
-            self.send_header("Content-Type", "application/zip")
-            self.send_header("Content-Disposition", 'attachment; filename="processed-images.zip"')
-            self.send_header("Content-Length", str(len(zip_bytes)))
-            self.end_headers()
-            self.wfile.write(zip_bytes)
-        finally:
-            PROCESS_SEMAPHORE.release()
+        self._dispatch("POST")
 
 
 def _find_open_port(preferred: int = 8765) -> int:
