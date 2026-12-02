@@ -545,3 +545,264 @@ const buildSample = (kind) => {
 document.querySelectorAll('[data-sample]').forEach((btn) => {
   btn.addEventListener('click', () => buildSample(btn.dataset.sample));
 });
+
+/* Keyboard Shortcuts Dialog (modern-web-guidance: native <dialog> + closedBy fallback) */
+const shortcutsDialog = document.getElementById('shortcuts-dialog');
+const openShortcuts = () => {
+  if (!shortcutsDialog) return;
+  if (shortcutsDialog.open) shortcutsDialog.close();
+  else shortcutsDialog.showModal();
+};
+
+if (shortcutsDialog) {
+  document.querySelectorAll('[data-open-shortcuts]').forEach((btn) => {
+    btn.addEventListener('click', openShortcuts);
+  });
+  if (!('closedBy' in HTMLDialogElement.prototype)) {
+    const isOutside = (e) => {
+      const r = shortcutsDialog.getBoundingClientRect();
+      return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+    };
+    let pressedOutside = false;
+    shortcutsDialog.addEventListener('pointerdown', (e) => { pressedOutside = isOutside(e); });
+    shortcutsDialog.addEventListener('pointerup', (e) => {
+      if (pressedOutside && isOutside(e)) shortcutsDialog.close();
+    });
+  }
+}
+
+/* Global & Workspace Keyboard Shortcuts (layout-safe via e.code for EN & FA keyboards) */
+const isEditableTarget = (el) => {
+  if (!el || el.isContentEditable) return true;
+  if (el.tagName === 'TEXTAREA' || el.tagName === 'SELECT') return true;
+  if (el.tagName === 'INPUT') {
+    return !['button', 'checkbox', 'radio', 'range', 'submit', 'reset'].includes(el.type);
+  }
+  return false;
+};
+
+const DEMO_ORDER = ['photo', 'chart', 'alpha', 'pixel'];
+
+document.addEventListener('keydown', (e) => {
+  if (e.altKey) return;
+  const isMod = e.ctrlKey || e.metaKey;
+  const dialogOpen = Boolean(shortcutsDialog?.open);
+  const menuOpen = Boolean(landingMobileMenu?.classList.contains('is-open'));
+
+  if (e.key === '?' || e.key === '؟' || (e.shiftKey && e.code === 'Slash')) {
+    if (!isMod && !isEditableTarget(e.target)) {
+      e.preventDefault();
+      openShortcuts();
+    }
+    return;
+  }
+
+  if (dialogOpen || menuOpen) return;
+
+  if (isMod && e.code === 'KeyS') {
+    if (currentItem) {
+      e.preventDefault();
+      if (panels.right.triggerDownload()) announce('دانلود خروجی سمت راست آغاز شد.');
+    }
+    return;
+  }
+
+  if (isMod || isEditableTarget(e.target)) return;
+
+  if (e.code === 'KeyO') {
+    e.preventDefault();
+    fileInput.click();
+    return;
+  }
+
+  if (!currentItem) {
+    const demoIdx = { Digit1: 0, Digit2: 1, Digit3: 2, Digit4: 3 }[e.code];
+    if (demoIdx !== undefined && !e.shiftKey) {
+      e.preventDefault();
+      buildSample(DEMO_ORDER[demoIdx]);
+    }
+    return;
+  }
+
+  if (e.key === 'Escape') {
+    e.preventDefault();
+    clearAll();
+    return;
+  }
+
+  switch (e.code) {
+    case 'KeyS':
+      e.preventDefault();
+      if (panels.right.triggerDownload()) announce('دانلود خروجی سمت راست آغاز شد.');
+      break;
+    case 'KeyV': {
+      e.preventDefault();
+      const mode = twoUp.toggleViewMode();
+      announce(mode === 'side-by-side' ? 'نمای مقایسه کنار هم فعال شد.' : 'نمای مقایسه لغزنده فعال شد.');
+      break;
+    }
+    case 'KeyB': {
+      e.preventDefault();
+      const bg = twoUp.cycleBackground();
+      const bgLabels = { checker: 'شطرنجی', dark: 'تیره', light: 'روشن' };
+      announce(`پس‌زمینه بوم به ${bgLabels[bg] || bg} تغییر کرد.`);
+      break;
+    }
+    case 'Equal':
+    case 'NumpadAdd':
+      e.preventDefault();
+      twoUp.zoomIn();
+      break;
+    case 'Minus':
+    case 'NumpadSubtract':
+      e.preventDefault();
+      twoUp.zoomOut();
+      break;
+    case 'Digit0':
+    case 'Numpad0':
+      e.preventDefault();
+      twoUp.resetView();
+      announce('بزرگ‌نمایی روی حالت انطباق تنظیم شد.');
+      break;
+    case 'KeyZ':
+      e.preventDefault();
+      twoUp.zoom100();
+      announce('بزرگ‌نمایی روی ۱۰۰٪ تنظیم شد.');
+      break;
+    case 'BracketLeft':
+      e.preventDefault();
+      twoUp.nudgeSplit(e.shiftKey ? -15 : -5);
+      break;
+    case 'BracketRight':
+      e.preventDefault();
+      twoUp.nudgeSplit(e.shiftKey ? 15 : 5);
+      break;
+    case 'KeyL':
+      e.preventDefault();
+      panels.left.toggleCollapsed();
+      break;
+    case 'KeyR':
+      e.preventDefault();
+      panels.right.toggleCollapsed();
+      break;
+    default:
+      break;
+  }
+});
+
+/* AI & Browser Automation Bridge (window.mehrComp + progressive WebMCP) */
+const mehrCompApi = {
+  getState() {
+    const active = getActiveItem();
+    const serializeSide = (side) => {
+      const slot = active?.sides[side];
+      return {
+        options: panels[side].getState(),
+        collapsed: panels[side].isCollapsed(),
+        processing: Boolean(slot?.processing),
+        error: slot?.error || null,
+        outputBytes: slot?.outBlob?.size ?? null,
+        meta: slot?.meta || null,
+      };
+    };
+    return {
+      ready: Boolean(active),
+      file: active ? { name: active.file.name, bytes: active.file.size, width: active.origW, height: active.origH } : null,
+      stage: twoUp.getState(),
+      left: serializeSide('left'),
+      right: serializeSide('right'),
+    };
+  },
+  loadDemo(kind = 'photo') {
+    if (!DEMO_ORDER.includes(kind)) throw new Error(`Unknown demo kind: ${kind}`);
+    buildSample(kind);
+    return { loaded: kind };
+  },
+  setOptions(side, patch = {}) {
+    if (side !== 'left' && side !== 'right') throw new Error(`Invalid side: ${side}`);
+    const next = { ...panels[side].getState(), ...patch };
+    panels[side].applyState(next);
+    return panels[side].getState();
+  },
+  setViewMode(mode) {
+    return twoUp.setViewMode(mode === 'side-by-side');
+  },
+  setBackground(bg) {
+    return twoUp.setBackground(bg);
+  },
+  zoom(action) {
+    if (action === 'in') twoUp.zoomIn();
+    else if (action === 'out') twoUp.zoomOut();
+    else if (action === '100') twoUp.zoom100();
+    else twoUp.resetView();
+    return twoUp.getState();
+  },
+  openShortcuts,
+  closeWorkspace: clearAll,
+};
+
+window.mehrComp = mehrCompApi;
+
+if (typeof navigator !== 'undefined' && typeof navigator.modelContext?.provideContext === 'function') {
+  try {
+    navigator.modelContext.provideContext({
+      tools: [
+        {
+          name: 'get_studio_state',
+          description: 'Read the active image metadata, comparison stage settings, and left/right output metrics.',
+          inputSchema: { type: 'object', properties: {} },
+          execute: async () => mehrCompApi.getState(),
+        },
+        {
+          name: 'load_demo_image',
+          description: 'Load one of the built-in sample images (photo, chart, alpha, pixel) into the studio.',
+          inputSchema: {
+            type: 'object',
+            properties: { kind: { type: 'string', enum: DEMO_ORDER } },
+            required: ['kind'],
+          },
+          execute: async ({ kind }) => mehrCompApi.loadDemo(kind),
+        },
+        {
+          name: 'configure_side_options',
+          description: 'Update format, quality, or resize parameters for the left or right comparison panel.',
+          inputSchema: {
+            type: 'object',
+            properties: {
+              side: { type: 'string', enum: ['left', 'right'] },
+              format: { type: 'string', enum: ['SAME', 'PNG', 'WEBP', 'JPEG', 'TIFF', 'BMP'] },
+              quality: { type: 'string' },
+              resizeEnabled: { type: 'boolean' },
+              resizeKind: { type: 'string', enum: ['scale', 'dimensions'] },
+              scalePct: { type: 'string' },
+              width: { type: 'string' },
+              height: { type: 'string' },
+              fitMode: { type: 'string', enum: ['contain', 'cover', 'exact'] },
+              resample: { type: 'string', enum: ['lanczos', 'bicubic', 'hamming', 'nearest'] },
+            },
+            required: ['side'],
+          },
+          execute: async ({ side, ...patch }) => mehrCompApi.setOptions(side, patch),
+        },
+        {
+          name: 'set_workspace_view',
+          description: 'Control comparison layout (slider or side-by-side) and canvas background (checker, dark, light).',
+          inputSchema: {
+            type: 'object',
+            properties: {
+              viewMode: { type: 'string', enum: ['slider', 'side-by-side'] },
+              background: { type: 'string', enum: ['checker', 'dark', 'light'] },
+            },
+          },
+          execute: async ({ viewMode, background }) => {
+            if (viewMode) mehrCompApi.setViewMode(viewMode);
+            if (background) mehrCompApi.setBackground(background);
+            return mehrCompApi.getState().stage;
+          },
+        },
+      ],
+    });
+  } catch {
+    // Progressive enhancement: ignore unsupported experimental WebMCP signatures.
+  }
+}

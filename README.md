@@ -18,8 +18,15 @@ All uploaded images are decoded, resized, and encoded **strictly in temporary RA
 - **Smart Resizing & Resampling:** Scale by percentage (`scale`) or target width/height (`contain`, `cover`, `exact`) with `Lanczos3`, `Bicubic`, `Hamming`, and `Nearest`, plus no-upscale protection and passthrough when unchanged.
 - **Metadata & Color Integrity:** Preserves ICC color profiles, EXIF orientation, and DPI metadata; auto-flattens RGBA alpha cleanly when targeting JPEG.
 - **Live Two-Up Studio:** Interactive split-slider (`two-up`) and side-by-side comparison, zoom/pan controls, and instant byte-size delta reporting.
+- **Keyboard-First Workflow:** Full layout-independent hotkeys (works on both EN & FA keyboards) with an accessible shortcuts modal (`?`).
+- **AI & Automation Friendly:** Self-describing `GET /api/health` contract, `/llms.txt` Markdown specification, semantic `aria-keyshortcuts`, `window.mehrComp` JS automation bridge, and progressive WebMCP context registration.
 - **Single-Image Focused Pipeline:** Processes one image at a time in temporary RAM (no heavy batch ZIP buffering), making it fast and well-suited for shared Python hosting (LiteSpeed / cPanel / Passenger) as well as VPS deployments.
 - **Self-Hosted & Hardened:** Local WOFF2 fonts (`Geist`, `Geist Mono`, `Vazirmatn`), strict CSP (`default-src 'self'`), DNS-rebinding/Host & Origin checks, IP rate limiting, gzip compression, `/robots.txt`, and `/sitemap.xml`.
+
+### Keyboard Shortcuts
+
+- **Global:** `O` open image picker, `Ctrl/Cmd + V` paste image, `1`–`4` open sample demo (landing), `?` open shortcuts modal, `Esc` close dialog / exit workspace.
+- **Workspace:** `S` or `Ctrl/Cmd + S` download output, `V` toggle slider/side-by-side, `B` cycle background, `+`/`-`/`0`/`Z` zoom controls, `[`/`]` nudge split divider, `L`/`R` toggle option cards.
 
 ---
 

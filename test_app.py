@@ -494,6 +494,29 @@ class TestProcessImage(unittest.TestCase):
                 fonts_css = res.read().decode("utf-8")
             self.assertIn("font-weight: 400 600;", fonts_css)
             self.assertLessEqual(fonts_css.count("@font-face"), 7)
+
+            # 8. AI & LLM discoverability (/llms.txt + enriched /api/health + alternate link)
+            self.assertIn(f'<link rel="alternate" type="text/markdown"', html_body)
+            self.assertIn(f'href="{origin}/llms.txt"', html_body)
+
+            req_llms = urllib.request.Request(f"{origin}/llms.txt", headers={"Accept-Encoding": "gzip"})
+            with urllib.request.urlopen(req_llms) as res:
+                self.assertEqual(res.status, 200)
+                self.assertIn("text/markdown", res.headers.get("Content-Type", ""))
+                self.assertEqual(res.headers.get("Content-Encoding"), "gzip")
+                llms_md = gzip.decompress(res.read()).decode("utf-8")
+            self.assertIn("POST ", llms_md)
+            self.assertIn("/api/process", llms_md)
+            self.assertIn("window.mehrComp", llms_md)
+
+            with urllib.request.urlopen(f"{origin}/api/health") as res:
+                self.assertEqual(res.status, 200)
+                health = json.loads(res.read().decode("utf-8"))
+            self.assertTrue(health["ok"])
+            self.assertEqual(health["service"], "MehrComp")
+            self.assertTrue(health["singleImageOnly"])
+            self.assertEqual(health["endpoints"]["llms"], "/llms.txt")
+            self.assertEqual(health["limits"]["maxDimension"], app.MAX_DIMENSION)
         finally:
             server.shutdown()
             server.server_close()

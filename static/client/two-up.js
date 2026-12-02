@@ -150,23 +150,30 @@ export function createTwoUp({
   }, { passive: false });
 
   // Background toggle
-  document.querySelectorAll('[data-bg]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      document.querySelectorAll('[data-bg]').forEach((b) => b.classList.remove('is-active'));
-      btn.classList.add('is-active');
-      stageArea.classList.remove('bg-checker', 'bg-dark', 'bg-light');
-      stageArea.classList.add(`bg-${btn.dataset.bg}`);
-    });
+  const bgButtons = [...document.querySelectorAll('[data-bg]')];
+  let currentBg = 'checker';
+  const setBackground = (mode) => {
+    if (!['checker', 'dark', 'light'].includes(mode)) return currentBg;
+    currentBg = mode;
+    bgButtons.forEach((b) => b.classList.toggle('is-active', b.dataset.bg === mode));
+    stageArea.classList.remove('bg-checker', 'bg-dark', 'bg-light');
+    stageArea.classList.add(`bg-${mode}`);
+    return currentBg;
+  };
+  bgButtons.forEach((btn) => {
+    btn.addEventListener('click', () => setBackground(btn.dataset.bg));
   });
 
   // View mode toggle (slider vs side-by-side)
-  viewModeBtn.addEventListener('click', () => {
-    isSideBySide = !isSideBySide;
+  const setViewMode = (sideBySide) => {
+    isSideBySide = Boolean(sideBySide);
     viewModeBtn.setAttribute('aria-pressed', String(!isSideBySide));
     viewModeBtn.textContent = isSideBySide ? 'کنار هم' : 'لغزنده';
     twoUpEl.hidden = isSideBySide;
     sideGrid.hidden = !isSideBySide;
-  });
+    return isSideBySide ? 'side-by-side' : 'slider';
+  };
+  viewModeBtn.addEventListener('click', () => setViewMode(!isSideBySide));
 
   zoomInBtn.addEventListener('click', () => zoomBy(1.25));
   zoomOutBtn.addEventListener('click', () => zoomBy(0.8));
@@ -183,5 +190,22 @@ export function createTwoUp({
       gridAfter.src = afterUrl || beforeUrl;
     },
     resetView,
+    zoomIn: () => zoomBy(1.25),
+    zoomOut: () => zoomBy(0.8),
+    zoom100: zoomTo100,
+    setBackground,
+    cycleBackground: () => {
+      const order = ['checker', 'dark', 'light'];
+      return setBackground(order[(order.indexOf(currentBg) + 1) % order.length]);
+    },
+    setViewMode,
+    toggleViewMode: () => setViewMode(!isSideBySide),
+    nudgeSplit: (deltaPct) => setSplit(splitPct + deltaPct),
+    getState: () => ({
+      zoom: Number(zoom.toFixed(3)),
+      splitPct: Math.round(splitPct),
+      viewMode: isSideBySide ? 'side-by-side' : 'slider',
+      background: currentBg,
+    }),
   };
 }

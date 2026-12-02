@@ -271,6 +271,15 @@ export function createSidePanel({
 
   form.addEventListener('submit', (e) => e.preventDefault());
 
+  if (side === 'right') {
+    downloadBtn.setAttribute('aria-keyshortcuts', 's Control+s Meta+s');
+    collapseBtn.setAttribute('aria-keyshortcuts', 'r');
+    footerToggle.setAttribute('aria-keyshortcuts', 'r');
+  } else {
+    collapseBtn.setAttribute('aria-keyshortcuts', 'l');
+    footerToggle.setAttribute('aria-keyshortcuts', 'l');
+  }
+
   qualitySlider.value = String(defaultQuality);
   setCollapsed(defaultCollapsed);
   syncSliderCss();
@@ -329,6 +338,15 @@ export function createSidePanel({
     },
     isValid,
     setCollapsed,
+    isCollapsed: () => collapsed,
+    toggleCollapsed: () => setCollapsed(!collapsed, true),
+    triggerDownload: () => {
+      if (downloadBtn.getAttribute('aria-disabled') === 'false' && downloadBtn.href) {
+        downloadBtn.click();
+        return true;
+      }
+      return false;
+    },
     setReferenceDimensions(w, h) {
       refW = w;
       refH = h;

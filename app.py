@@ -71,6 +71,58 @@ STATIC_MIME = {
 COMPRESSIBLE_PREFIXES = ("text/", "application/javascript", "application/xml", "image/svg+xml")
 
 
+def _build_llms_txt(origin: str, max_mb: int) -> str:
+    return (
+        "# Mehr Comp (مهرکامپ)\n\n"
+        "> Lossless & quality-controlled single-image converter and resizer in Python + Pillow, "
+        "processing images strictly in temporary RAM with zero disk persistence.\n\n"
+        f"- Canonical URL: {origin}/\n"
+        f"- Health & Capabilities JSON: {origin}/api/health\n"
+        f"- Image Processing Endpoint: POST {origin}/api/process\n\n"
+        "## Capabilities & Limits\n\n"
+        "- Processing Mode: Single image per request (stateless, RAM-only)\n"
+        "- Formats (`format`): `SAME`, `PNG`, `WEBP`, `JPEG`, `TIFF`, `BMP`\n"
+        "- Resize Modes (`resizeMode`): `keep`, `scale`, `dimensions`\n"
+        "- Fit Modes (`fitMode` when `resizeMode=dimensions`): `contain`, `cover`, `exact`\n"
+        "- Resampling Filters (`resample`): `lanczos`, `bicubic`, `hamming`, `nearest`\n"
+        f"- Limits: `maxUploadMb={max_mb}`, `maxDimension={MAX_DIMENSION}`, `maxPixels={MAX_PIXELS}`\n\n"
+        "## HTTP API (`POST /api/process`)\n\n"
+        "Send raw image bytes as the HTTP request body (`Content-Type: application/octet-stream` or image MIME) "
+        "and pass options as query parameters.\n\n"
+        "### Query Parameters\n\n"
+        "- `format`: Target format (`SAME` default, or `PNG`, `WEBP`, `JPEG`, `TIFF`, `BMP`)\n"
+        "- `resizeMode`: `keep` (default), `scale`, or `dimensions`\n"
+        "- `scalePct`: Integer percentage `1..400` (used when `resizeMode=scale`, default `100`)\n"
+        "- `width`: Integer pixels `1..16384` (optional when `resizeMode=dimensions`)\n"
+        "- `height`: Integer pixels `1..16384` (optional when `resizeMode=dimensions`)\n"
+        "- `fitMode`: `contain` (default), `cover`, `exact`\n"
+        "- `noUpscale`: `true` (default) or `false`\n"
+        "- `resample`: `lanczos` (default), `bicubic`, `hamming`, `nearest`\n"
+        "- `quality`: Integer `1..100` (default `100`; `100` uses lossless encoding for PNG/WEBP/TIFF/BMP)\n\n"
+        "### Request & Response Headers\n\n"
+        "- Request header `X-Filename`: Optional URL-encoded source filename (e.g. `photo.png`)\n"
+        "- Response headers: `X-Orig-Width`, `X-Orig-Height`, `X-Orig-Format`, `X-Width`, `X-Height`, "
+        "`X-Format`, `X-Lossless`, `X-Passthrough`, `X-Quality`, `X-Resample`, `X-Filename`\n"
+        "- Errors: `400` invalid image/params, `403` invalid Host/Origin/Sec-Fetch-Site, `413` payload too large, "
+        "`429` rate limit exceeded, `503` worker concurrency limit reached\n\n"
+        "### Example (`curl`)\n\n"
+        "```bash\n"
+        f"curl -fsS -X POST \"{origin}/api/process?format=WEBP&quality=80&resizeMode=scale&scalePct=50\" \\\n"
+        "  -H \"X-Filename: photo.png\" \\\n"
+        "  --data-binary @photo.png \\\n"
+        "  -o output.webp\n"
+        "```\n\n"
+        "## Browser & Keyboard Automation\n\n"
+        "- Global hotkeys (EN & FA physical key layout): `O` pick file, `?` shortcuts modal, `Esc` close, "
+        "`1..4` load demo samples on landing page.\n"
+        "- Workspace hotkeys: `S` or `Ctrl/Cmd+S` download right output, `V` toggle slider/side-by-side, "
+        "`B` cycle background, `+`/`-`/`0`/`Z` zoom controls, `[`/`]` adjust split slider, `L`/`R` toggle panels.\n"
+        "- JS Bridge (`window.mehrComp`): `getState()`, `loadDemo(kind)`, `setOptions(side, patch)`, "
+        "`setViewMode(mode)`, `setBackground(bg)`, `zoom(action)`, `openShortcuts()`, `closeWorkspace()`.\n"
+        "- WebMCP: Automatically registers context tools via `navigator.modelContext.provideContext` when supported.\n"
+    )
+
+
 def canonical_format(fmt: str | None) -> str | None:
     if not fmt:
         return None
@@ -637,10 +689,22 @@ def handle_http_request(
                 "User-agent: *\n"
                 "Allow: /\n"
                 "Allow: /static/\n"
+                "Allow: /llms.txt\n"
                 "Disallow: /api/\n"
                 f"Sitemap: {origin}/sitemap.xml\n"
             ).encode("utf-8")
             return _make_response(200, "text/plain; charset=utf-8", robots, headers, cache_control="public, max-age=3600")
+
+        if parsed.path == "/llms.txt":
+            max_mb = MAX_UPLOAD_BYTES // (1024 * 1024)
+            llms_body = _build_llms_txt(origin, max_mb).encode("utf-8")
+            return _make_response(
+                200,
+                "text/markdown; charset=utf-8",
+                llms_body,
+                headers,
+                cache_control="public, max-age=3600",
+            )
 
         if parsed.path == "/sitemap.xml":
             esc_origin = html.escape(origin, quote=True)
@@ -719,7 +783,31 @@ def handle_http_request(
             return _make_response(200, "text/html; charset=utf-8", page, headers, include_csp=True)
 
         if parsed.path == "/api/health":
-            return _json_response(200, {"ok": True, "formats": list(FORMAT_SPECS.keys())}, headers)
+            max_mb = MAX_UPLOAD_BYTES // (1024 * 1024)
+            return _json_response(
+                200,
+                {
+                    "ok": True,
+                    "service": "MehrComp",
+                    "singleImageOnly": True,
+                    "formats": list(FORMAT_SPECS.keys()),
+                    "resizeModes": sorted(VALID_RESIZE_MODES),
+                    "fitModes": sorted(VALID_FIT_MODES),
+                    "resamplers": list(RESAMPLE_MAP.keys()),
+                    "limits": {
+                        "maxUploadBytes": MAX_UPLOAD_BYTES,
+                        "maxUploadMb": max_mb,
+                        "maxDimension": MAX_DIMENSION,
+                        "maxPixels": MAX_PIXELS,
+                    },
+                    "endpoints": {
+                        "health": "/api/health",
+                        "process": "/api/process",
+                        "llms": "/llms.txt",
+                    },
+                },
+                headers,
+            )
 
         if not parsed.path.startswith("/api/") and "text/html" in headers.get("accept", ""):
             body = _render_glass_subpage(

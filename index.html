@@ -23,6 +23,7 @@
   <meta name="twitter:description" content="کاهش حجم و تغییر ابعاد تصاویر تا ۳۲ مگابایت با حفظ ICC و EXIF و مقایسه زنده دوطرفه.">
   <meta name="twitter:image" content="__PUBLIC_ORIGIN__/static/og-image.png">
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="alternate" type="text/markdown" title="Mehr Comp AI &amp; API Spec" href="__PUBLIC_ORIGIN__/llms.txt">
   <link rel="preload" href="/static/fonts/Dxxo8j6PP2D_kU2muijlGMWWIGroe7ll.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/static/fonts.css">
   <link rel="stylesheet" href="/static/app.css">
@@ -140,7 +141,8 @@
         </ul>
 
         <div class="landing-nav-actions">
-          <button type="button" class="btn-primary button-sm nav-cta-pill" data-pick-files>انتخاب تصویر</button>
+          <button type="button" class="icon-btn icon-only nav-hotkey-btn" data-open-shortcuts aria-label="میانبرهای صفحه‌کلید" aria-keyshortcuts="?" title="میانبرهای صفحه‌کلید (?)">?</button>
+          <button type="button" class="btn-primary button-sm nav-cta-pill" data-pick-files aria-keyshortcuts="o">انتخاب تصویر</button>
           <button type="button" id="landing-menu-btn" class="landing-menu-btn" aria-expanded="false" aria-controls="landing-mobile-menu" aria-label="باز کردن منو">
             <span class="menu-lines" aria-hidden="true"><span></span><span></span><span></span></span>
           </button>
@@ -174,20 +176,20 @@
             </p>
 
             <div class="hero-cta-row">
-              <button type="button" class="btn-primary hero-cta button-md" data-pick-files>
+              <button type="button" class="btn-primary hero-cta button-md" data-pick-files aria-keyshortcuts="o">
                 <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M12 5v14M5 12h14"/>
                 </svg>
                 <span>انتخاب تصویر</span>
               </button>
-              <button type="button" id="paste-btn" class="btn-ghost hero-cta-sec button-md">
+              <button type="button" id="paste-btn" class="btn-ghost hero-cta-sec button-md" aria-keyshortcuts="Control+v Meta+v">
                 <span>چسباندن</span>
                 <kbd dir="ltr">Ctrl+V</kbd>
               </button>
             </div>
 
             <p class="hero-proof mono-num caption-4">
-              بدون ذخیره روی دیسک · تا ۱۰۰ مگابایت و ۱۶۳۸۴ پیکسل · حفظ ICC و EXIF
+              بدون ذخیره روی دیسک · تا ۳۲ مگابایت و ۱۶۳۸۴ پیکسل · حفظ ICC و EXIF · میانبرها (<kbd dir="ltr">?</kbd>)
             </p>
           </div>
 
@@ -415,6 +417,7 @@
             <li><a href="#faq" class="footer-link caption-4">پرسش‌ها</a></li>
             <li><a href="/privacy" class="footer-link caption-4">حریم خصوصی</a></li>
             <li><a href="/terms" class="footer-link caption-4">شرایط استفاده</a></li>
+            <li><a href="/llms.txt" class="footer-link caption-4 mono-num" dir="ltr">llms.txt</a></li>
           </ul>
         </div>
       </div>
@@ -425,13 +428,13 @@
   <section id="workspace-view" class="workspace-view" aria-label="محیط ویرایش و مقایسه تصویر" hidden>
     <header class="studio-bar">
       <div class="bar-group glass-bar">
-        <button type="button" id="back-btn" class="icon-btn" title="بازگشت به صفحه شروع">
+        <button type="button" id="back-btn" class="icon-btn" title="بازگشت به صفحه شروع (Esc)" aria-keyshortcuts="Escape">
           <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
             <path d="M18 6 6 18M6 6l12 12"/>
           </svg>
           <span>بستن</span>
         </button>
-        <button type="button" class="icon-btn" data-pick-files>
+        <button type="button" class="icon-btn" data-pick-files title="انتخاب تصویر جدید (O)" aria-keyshortcuts="o">
           <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
             <path d="M12 5v14M5 12h14"/>
           </svg>
@@ -442,19 +445,21 @@
       <!-- Canvas Toolbar -->
       <div class="bar-group glass-bar" dir="ltr">
         <div class="segmented" role="group" aria-label="پس‌زمینه بوم">
-          <button type="button" class="seg-btn is-active" data-bg="checker" title="پس‌زمینه شطرنجی">شطرنجی</button>
-          <button type="button" class="seg-btn" data-bg="dark" title="پس‌زمینه تیره">تیره</button>
-          <button type="button" class="seg-btn" data-bg="light" title="پس‌زمینه روشن">روشن</button>
+          <button type="button" class="seg-btn is-active" data-bg="checker" title="پس‌زمینه شطرنجی (B)" aria-keyshortcuts="b">شطرنجی</button>
+          <button type="button" class="seg-btn" data-bg="dark" title="پس‌زمینه تیره (B)" aria-keyshortcuts="b">تیره</button>
+          <button type="button" class="seg-btn" data-bg="light" title="پس‌زمینه روشن (B)" aria-keyshortcuts="b">روشن</button>
         </div>
 
-        <button type="button" id="view-mode-btn" class="icon-btn" aria-pressed="true" title="تغییر حالت مقایسه">لغزنده</button>
+        <button type="button" id="view-mode-btn" class="icon-btn" aria-pressed="true" title="تغییر حالت مقایسه (V)" aria-keyshortcuts="v">لغزنده</button>
 
         <div class="zoom-group" role="group" aria-label="بزرگ‌نمایی">
-          <button type="button" id="zoom-out-btn" class="icon-btn icon-only" aria-label="کوچک‌نمایی">−</button>
-          <button type="button" id="zoom-fit-btn" class="icon-btn mono-num" title="انطباق با صفحه">Fit</button>
-          <button type="button" id="zoom-100-btn" class="icon-btn mono-num" title="بزرگ‌نمایی واقعی ۱۰۰٪">100%</button>
-          <button type="button" id="zoom-in-btn" class="icon-btn icon-only" aria-label="بزرگ‌نمایی">+</button>
+          <button type="button" id="zoom-out-btn" class="icon-btn icon-only" aria-label="کوچک‌نمایی" title="کوچک‌نمایی (-)" aria-keyshortcuts="-">−</button>
+          <button type="button" id="zoom-fit-btn" class="icon-btn mono-num" title="انطباق با صفحه (0)" aria-keyshortcuts="0">Fit</button>
+          <button type="button" id="zoom-100-btn" class="icon-btn mono-num" title="بزرگ‌نمایی واقعی ۱۰۰٪ (Z)" aria-keyshortcuts="z">100%</button>
+          <button type="button" id="zoom-in-btn" class="icon-btn icon-only" aria-label="بزرگ‌نمایی" title="بزرگ‌نمایی (+)" aria-keyshortcuts="+ =">+</button>
         </div>
+
+        <button type="button" id="shortcuts-btn" class="icon-btn icon-only" data-open-shortcuts aria-label="میانبرهای صفحه‌کلید" title="میانبرهای صفحه‌کلید (?)" aria-keyshortcuts="?">?</button>
       </div>
     </header>
 
@@ -723,6 +728,46 @@
       </div>
     </form>
   </template>
+
+  <dialog id="shortcuts-dialog" class="shortcuts-dialog glass-panel" closedby="any" aria-labelledby="shortcuts-title">
+    <div class="shortcuts-head">
+      <h1 id="shortcuts-title" class="title-2">میانبرهای صفحه‌کلید</h1>
+      <form method="dialog">
+        <button type="submit" class="icon-btn icon-only" aria-label="بستن" autofocus>✕</button>
+      </form>
+    </div>
+    <p class="caption-4 text-muted shortcuts-note">میانبرها در هر دو چیدمان کیبورد انگلیسی و فارسی کار می‌کنند.</p>
+    <div class="shortcuts-grid">
+      <section class="shortcuts-group">
+        <h2 class="caption-4 shortcuts-group-title">سراسری</h2>
+        <dl class="shortcuts-list">
+          <div class="shortcut-row"><dt>انتخاب تصویر</dt><dd><kbd dir="ltr">O</kbd></dd></div>
+          <div class="shortcut-row"><dt>چسباندن از کلیپ‌بورد</dt><dd><kbd dir="ltr">Ctrl / ⌘ + V</kbd></dd></div>
+          <div class="shortcut-row"><dt>باز کردن نمونه ۱ تا ۴ (در صفحه اول)</dt><dd><kbd dir="ltr">1</kbd> – <kbd dir="ltr">4</kbd></dd></div>
+          <div class="shortcut-row"><dt>راهنمای میانبرها</dt><dd><kbd dir="ltr">?</kbd></dd></div>
+          <div class="shortcut-row"><dt>بستن منو / خروج از محیط کار</dt><dd><kbd dir="ltr">Esc</kbd></dd></div>
+        </dl>
+      </section>
+      <section class="shortcuts-group">
+        <h2 class="caption-4 shortcuts-group-title">محیط ویرایش و مقایسه</h2>
+        <dl class="shortcuts-list">
+          <div class="shortcut-row"><dt>دانلود خروجی سمت راست</dt><dd><kbd dir="ltr">S</kbd> یا <kbd dir="ltr">Ctrl + S</kbd></dd></div>
+          <div class="shortcut-row"><dt>تغییر حالت لغزنده / کنار هم</dt><dd><kbd dir="ltr">V</kbd></dd></div>
+          <div class="shortcut-row"><dt>تغییر پس‌زمینه بوم</dt><dd><kbd dir="ltr">B</kbd></dd></div>
+          <div class="shortcut-row"><dt>بزرگ‌نمایی / کوچک‌نمایی</dt><dd><kbd dir="ltr">+</kbd> / <kbd dir="ltr">−</kbd></dd></div>
+          <div class="shortcut-row"><dt>انطباق با صفحه / اندازه واقعی ۱۰۰٪</dt><dd><kbd dir="ltr">0</kbd> / <kbd dir="ltr">Z</kbd></dd></div>
+          <div class="shortcut-row"><dt>جابه‌جایی خط مقایسه</dt><dd><kbd dir="ltr">[</kbd> / <kbd dir="ltr">]</kbd></dd></div>
+          <div class="shortcut-row"><dt>باز/بستن پنل چپ و راست</dt><dd><kbd dir="ltr">L</kbd> / <kbd dir="ltr">R</kbd></dd></div>
+        </dl>
+      </section>
+    </div>
+    <div class="shortcuts-foot caption-4 text-muted">
+      <span>راهنمای ماشینی و API برای هوش مصنوعی‌ها:</span>
+      <a href="/llms.txt" class="footer-link mono-num" dir="ltr">/llms.txt</a>
+      <span>·</span>
+      <a href="/api/health" class="footer-link mono-num" dir="ltr">/api/health</a>
+    </div>
+  </dialog>
 
   <input id="file-input" class="visually-hidden" type="file" accept="image/*">
   <script type="module" src="/static/client/app.js"></script>
